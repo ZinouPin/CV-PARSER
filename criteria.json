@@ -1,0 +1,25 @@
+{
+  "case_sensitive": false,
+  "required_words": [
+    "sql",
+    "postgresql"
+  ],
+  "target_words": [
+    "docker",
+    "kubernetes",
+    "rest",
+    "graphql",
+    "typescript"
+  ],
+  "target_sentences": [
+    "led a team",
+    "reduced latency",
+    "production deployment"
+  ],
+  "exclude_words": [
+    "intern only"
+  ],
+  "regex_patterns": [
+    "\\b\\d+\\+?\\s+years?\\s+(of\\s+)?experience\\b"
+  ]
+}

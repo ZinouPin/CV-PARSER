@@ -1,0 +1,5 @@
+cvs/
+report.csv
+report.json
+__pycache__/
+.venv/

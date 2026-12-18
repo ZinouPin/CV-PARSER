@@ -1,0 +1,3936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV Parser — Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-soft: #475569;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --warning: #92400e;
+      --warning-soft: #fffbeb;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 30px -18px rgba(15, 23, 42, 0.25);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(219, 234, 254, 0.9) 0, transparent 34rem),
+        radial-gradient(circle at 100% 12%, rgba(224, 231, 255, 0.65) 0, transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 28px 24px 38px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      flex: none;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #2563eb, #1e3a8a);
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.8);
+    }
+
+    .eyebrow {
+      margin: 1px 0 2px;
+      color: var(--primary);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 2.5vw, 1.95rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      max-width: 62ch;
+      color: var(--text-soft);
+      font-size: 0.9rem;
+    }
+
+    .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+      margin-top: 2px;
+      padding: 7px 12px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: default;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .health-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
+    }
+
+    .health-badge.is-checking {
+      background: var(--warning-soft);
+      border-color: #fde68a;
+      color: var(--warning);
+    }
+
+    .health-badge.is-checking .health-dot { animation: pulse 1.3s ease-in-out infinite; }
+
+    .health-badge.is-online {
+      background: var(--success-soft);
+      border-color: #a7f3d0;
+      color: var(--success);
+    }
+
+    .health-badge.is-offline {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .results-card { grid-column: 1 / -1; }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+    }
+
+    .card-hint {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #f1f5f9;
+      color: #334155;
+      font-family: var(--mono);
+      font-size: 0.82em;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+
+    .btn:focus-visible,
+    .health-badge:focus-visible,
+    .dropzone:focus-visible,
+    .sort-btn:focus-visible,
+    .chip-remove:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 8px 18px -12px rgba(29, 78, 216, 0.9);
+    }
+
+    .btn-primary:hover:not(:disabled),
+    .btn-primary:focus-visible:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-secondary,
+    .btn-secondary:visited {
+      background: #ffffff;
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-soft);
+      border-color: #94a3b8;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-soft);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .btn.is-busy { opacity: 0.65; pointer-events: none; }
+
+    .btn-icon { font-size: 0.7rem; line-height: 1; }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .feedback-success {
+      background: var(--success-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .feedback-error {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .feedback-warning {
+      background: var(--warning-soft);
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .feedback-info {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+      color: #1e40af;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 14px 0 16px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      flex: none;
+      width: 17px;
+      height: 17px;
+      margin: 2px 0 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .check-row strong {
+      display: block;
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .check-row small {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    .regex-field-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .regex-preview {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface-soft);
+    }
+
+    .regex-preview-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 9px;
+    }
+
+    .regex-preview-head strong { font-size: 0.84rem; }
+    .regex-preview-head .field-hint { margin: 2px 0 0; }
+
+    .regex-mode-badge {
+      padding: 2px 8px;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .regex-tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .regex-tools-label {
+      margin-right: 2px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .btn-preset {
+      padding: 5px 10px;
+      border-color: #ddd6fe;
+      background: var(--purple-soft);
+      color: var(--purple);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .btn-preset:hover:not(:disabled),
+    .btn-preset:focus-visible:not(:disabled) {
+      border-color: #c4b5fd;
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+
+    .btn-add-custom {
+      padding: 5px 10px;
+      border-color: #bfdbfe;
+      border-style: dashed;
+      background: #ffffff;
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .btn-add-custom:hover:not(:disabled),
+    .btn-add-custom:focus-visible:not(:disabled) {
+      border-color: #93c5fd;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+    }
+
+    .regex-preview-body {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .regex-preview-empty {
+      margin: 0;
+      padding: 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .regex-preview-empty strong { color: var(--text-soft); }
+
+    .regex-preview-item {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .regex-preview-item.is-invalid {
+      border-color: #fecaca;
+      background: #fffafa;
+    }
+
+    .regex-preview-item.is-highlighted {
+      animation: rule-card-pop 0.55s ease;
+    }
+
+    @keyframes rule-card-pop {
+      0% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0.22); }
+      45% { border-color: #c4b5fd; box-shadow: 0 0 0 4px rgba(109, 40, 217, 0.14); }
+      100% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0); }
+    }
+
+    .regex-rule-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+
+    .regex-rule-title-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .regex-rule-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 0.9rem;
+      line-height: 1.3;
+    }
+
+    .regex-rule-badge {
+      padding: 1px 7px;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .regex-rule-badge.is-custom {
+      border-color: #ddd6fe;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+
+    .regex-rule-badge.is-invalid {
+      border-color: #fecaca;
+      background: var(--danger-soft);
+      color: #991b1b;
+    }
+
+    .btn-remove-rule {
+      padding: 4px 9px;
+      border-color: var(--border);
+      background: #ffffff;
+      color: var(--text-soft);
+      font-size: 0.73rem;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+
+    .btn-remove-rule:hover:not(:disabled),
+    .btn-remove-rule:focus-visible:not(:disabled) {
+      border-color: #fecaca;
+      background: var(--danger-soft);
+      color: #991b1b;
+    }
+
+    .rule-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .btn-switch-custom {
+      padding: 4px 9px;
+      border-color: var(--border);
+      background: #ffffff;
+      color: var(--text-soft);
+      font-size: 0.73rem;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+
+    .btn-switch-custom:hover:not(:disabled),
+    .btn-switch-custom:focus-visible:not(:disabled) {
+      border-color: #bfdbfe;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .regex-rule-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 8px 10px;
+      margin-top: 9px;
+      padding: 9px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+      background: var(--surface-soft);
+    }
+
+    .rule-control {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1 1 150px;
+      min-width: 0;
+    }
+
+    .rule-control.is-compact {
+      flex: 0 1 118px;
+      min-width: 108px;
+    }
+
+    .rule-control.is-grow {
+      flex: 1 1 190px;
+    }
+
+    .rule-control-label {
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .rule-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 400;
+      line-height: 1.35;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .rule-input.mono {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+    }
+
+    .rule-input::placeholder { color: #94a3b8; }
+
+    .rule-input:hover { border-color: #94a3b8; }
+
+    .rule-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .rule-input.is-invalid {
+      border-color: var(--danger);
+      background: #fffdfd;
+    }
+
+    .rule-input.is-invalid:focus {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+
+    input[type="number"].rule-input { max-width: 130px; }
+
+    .rule-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      padding-bottom: 4px;
+    }
+
+    .rule-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-soft);
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .rule-toggle input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .rule-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 9px;
+      padding: 9px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+      background: var(--surface-soft);
+    }
+
+    .rule-form-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 8px 10px;
+    }
+
+    .rule-validation {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.4;
+    }
+
+    .rule-validation.is-ok { color: var(--success); }
+    .rule-validation.is-error { color: #991b1b; }
+
+    .rule-dynamic { margin-top: 8px; }
+    .rule-dynamic:empty { display: none; }
+
+    .regex-preview-english {
+      margin: 0;
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .regex-preview-english strong { color: var(--text); }
+
+    .regex-preview-error {
+      margin: 0;
+      color: #991b1b;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .regex-examples {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .regex-example-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 0.75rem;
+    }
+
+    .regex-example-label {
+      min-width: 82px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .regex-example {
+      padding: 1px 6px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .regex-example-match {
+      border-color: #a7f3d0;
+      background: var(--success-soft);
+      color: #065f46;
+    }
+
+    .regex-example-nonmatch {
+      border-color: #fecaca;
+      background: #fff5f5;
+      color: #991b1b;
+      text-decoration: line-through;
+      text-decoration-color: rgba(153, 27, 27, 0.45);
+    }
+
+    .regex-example-none {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .advanced-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 9px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .advanced-toggle:hover {
+      border-color: var(--border-strong);
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .advanced-toggle:focus-visible {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+
+    .advanced-toggle-icon {
+      flex: none;
+      width: 12px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+
+    .advanced-toggle[aria-expanded="true"] .advanced-toggle-icon {
+      transform: rotate(90deg);
+    }
+
+    .advanced-toggle-state {
+      margin-left: auto;
+      padding: 1px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 0.67rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .advanced-toggle-state.is-error {
+      border-color: #fecaca;
+      background: var(--danger-soft);
+      color: #991b1b;
+    }
+
+    .advanced-regex-panel {
+      margin-top: 8px;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .advanced-regex-label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text-soft);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .advanced-regex-panel textarea { min-height: 96px; }
+
+    .advanced-regex-panel .field-hint { margin: 6px 0 0; }
+
+    .advanced-regex-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .advanced-status {
+      flex: 1 1 220px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.4;
+    }
+
+    .advanced-status.is-ok { color: var(--success); }
+    .advanced-status.is-error { color: #991b1b; }
+
+    .advanced-status.is-flash {
+      animation: status-flash 0.6s ease;
+    }
+
+    @keyframes status-flash {
+      0% { background: var(--success-soft); }
+      100% { background: transparent; }
+    }
+
+    .btn-small {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.77rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field { min-width: 0; }
+    .field-wide { grid-column: 1 / -1; }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .field label.rule-control {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      gap: 3px;
+      margin-bottom: 0;
+      font-size: inherit;
+      font-weight: inherit;
+    }
+
+    .field label.rule-toggle {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 5px;
+      margin-bottom: 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .field-hint {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.4;
+    }
+
+    .weight {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 84px;
+      padding: 9px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.86rem;
+      line-height: 1.45;
+      resize: vertical;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea.mono {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    textarea::placeholder { color: #94a3b8; }
+
+    textarea:hover { border-color: #94a3b8; }
+
+    textarea:focus,
+    input[type="number"]:focus,
+    input[type="search"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    textarea.is-invalid {
+      border-color: var(--danger);
+      background: #fffdfd;
+    }
+
+    textarea.is-invalid:focus {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 22px 16px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface-soft);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dropzone * { pointer-events: none; }
+
+    .dropzone:hover {
+      border-color: #93c5fd;
+      background: #f8fbff;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    .drop-icon {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #dbeafe;
+      color: var(--primary);
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .dropzone span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .drop-formats {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.02em;
+    }
+
+    .selected-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .selected-files:empty { display: none; }
+
+    .file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      padding: 4px 5px 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-soft);
+      font-size: 0.79rem;
+    }
+
+    .file-chip-name {
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .file-chip-size {
+      color: var(--muted);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .chip-remove {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 0.88rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .chip-remove:hover { background: #fee2e2; color: var(--danger); }
+
+    .upload-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 11px;
+    }
+
+    .uploaded-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .uploaded-head h3 {
+      margin: 0;
+      font-size: 0.89rem;
+    }
+
+    .count-badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 20px;
+      margin-left: 4px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.7rem;
+      font-weight: 800;
+      vertical-align: middle;
+    }
+
+    .cv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 255px;
+      margin: 10px 0 0;
+      padding: 0;
+      overflow-y: auto;
+      list-style: none;
+    }
+
+    .cv-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 9px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #ffffff;
+    }
+
+    .cv-file-icon {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.61rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .cv-item-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .cv-item-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .cv-item-meta {
+      color: var(--muted);
+      font-size: 0.71rem;
+    }
+
+    .empty-list {
+      padding: 10px;
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 0.81rem;
+      text-align: center;
+    }
+
+    .results-head { align-items: flex-start; }
+
+    .results-actions { justify-content: flex-end; }
+
+    .filters {
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 11px;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface-soft);
+    }
+
+    .filter-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #ffffff;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-check input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+    }
+
+    .filter-field input {
+      height: 36px;
+      padding: 0 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 500;
+      letter-spacing: normal;
+      text-transform: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #minScore { width: 104px; }
+
+    .filter-search {
+      flex: 1 1 220px;
+      min-width: 180px;
+    }
+
+    .filter-search input { width: 100%; }
+
+    .visible-count {
+      align-self: center;
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 0.79rem;
+      white-space: nowrap;
+    }
+
+    .table-wrap {
+      margin-top: 14px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1180px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.81rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 0;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .sort-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 11px;
+      border: 0;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 0.71rem;
+      font-weight: 800;
+      letter-spacing: 0.045em;
+      text-align: left;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sort-btn:hover { background: #eef2f7; color: var(--text); }
+    .sort-btn.is-active { color: var(--primary); }
+
+    .sort-indicator {
+      color: #94a3b8;
+      font-size: 0.67rem;
+      line-height: 1;
+    }
+
+    .sort-btn.is-active .sort-indicator { color: var(--primary); }
+
+    tbody td {
+      padding: 10px 11px;
+      border-bottom: 1px solid #eef2f7;
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: #fbfdff; }
+
+    .col-file {
+      min-width: 170px;
+      max-width: 295px;
+    }
+
+    .file-path {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .col-number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .score-pill {
+      display: inline-block;
+      min-width: 34px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: #f1f5f9;
+      color: var(--text);
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .score-pill.is-pass {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-pill.is-pass {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .status-pill.is-fail {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 88px;
+    }
+
+    .chip {
+      display: inline-block;
+      max-width: 230px;
+      padding: 2px 7px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .chip-required {
+      border-color: #fecaca;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .chip-excluded {
+      border-color: #fecaca;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .chip-word {
+      border-color: #bfdbfe;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .chip-sentence {
+      border-color: #a7f3d0;
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .chip-regex {
+      border-color: #ddd6fe;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+
+    .chip-warning {
+      border-color: #fde68a;
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .muted { color: #94a3b8; }
+
+    .empty-cell {
+      padding: 36px 16px !important;
+      color: var(--muted);
+      font-size: 0.87rem;
+      text-align: center;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    footer {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 0.77rem;
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .results-card { grid-column: auto; }
+      .results-actions { justify-content: flex-start; }
+    }
+
+    @media (max-width: 700px) {
+      .app { padding: 18px 14px 30px; }
+      .card { padding: 17px; }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .field-wide { grid-column: auto; }
+      .visible-count { margin-left: 0; width: 100%; }
+      .results-actions { width: 100%; }
+      .results-actions .btn { flex: 1 1 auto; }
+    }
+
+    @media (max-width: 430px) {
+      .brand-mark { width: 40px; height: 40px; border-radius: 11px; }
+      .health-badge { margin-top: 0; }
+      .actions { width: 100%; }
+      .card-head > .actions .btn { flex: 1 1 auto; }
+      #minScore { width: 90px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CV</div>
+        <div>
+          <p class="eyebrow">Recruitment toolkit</p>
+          <h1>CV Parser</h1>
+          <p class="subtitle">Match candidates against your criteria, inspect the evidence behind every score, and export a ranked shortlist.</p>
+        </div>
+      </div>
+      <button type="button" id="healthBadge" class="health-badge is-checking" title="API health: GET /api/health" aria-live="polite">
+        <span class="health-dot" aria-hidden="true"></span>
+        <span id="healthText">Checking API…</span>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="card criteria-card" aria-labelledby="criteriaTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="criteriaTitle">Matching criteria</h2>
+            <p class="card-hint">Loaded from <code>criteria.json</code> via <code>GET /api/criteria</code>.</p>
+          </div>
+          <div class="actions">
+            <button type="button" id="reloadCriteriaBtn" class="btn btn-ghost">Reload</button>
+            <button type="submit" form="criteriaForm" id="saveCriteriaBtn" class="btn btn-primary">Save criteria</button>
+          </div>
+        </div>
+        <div id="criteriaFeedback" class="feedback" role="status" aria-live="polite" hidden></div>
+        <form id="criteriaForm" novalidate>
+          <label class="check-row" for="caseSensitive">
+            <input type="checkbox" id="caseSensitive">
+            <span>
+              <strong>Case-sensitive matching</strong>
+              <small>When unchecked, words, phrases, and regex checks ignore letter case.</small>
+            </span>
+          </label>
+          <div class="form-grid">
+            <div class="field">
+              <label for="requiredWords">Required words</label>
+              <p class="field-hint">Every entry must match for a CV to pass. One per line.</p>
+              <textarea id="requiredWords" rows="3" spellcheck="false" placeholder="sql&#10;postgresql"></textarea>
+            </div>
+            <div class="field">
+              <label for="targetWords">Target words <span class="weight">+1 each</span></label>
+              <p class="field-hint">Scored keywords. One per line.</p>
+              <textarea id="targetWords" rows="3" spellcheck="false" placeholder="docker&#10;kubernetes"></textarea>
+            </div>
+            <div class="field">
+              <label for="targetSentences">Target sentences <span class="weight">+2 each</span></label>
+              <p class="field-hint">Evidence phrases, matched with normalized whitespace. One per line.</p>
+              <textarea id="targetSentences" rows="3" spellcheck="false" placeholder="led a team&#10;reduced latency"></textarea>
+            </div>
+            <div class="field">
+              <label for="excludeWords">Exclude words</label>
+              <p class="field-hint">Any match disqualifies a CV. One per line.</p>
+              <textarea id="excludeWords" rows="3" spellcheck="false" placeholder="intern only"></textarea>
+            </div>
+            <div class="field field-wide">
+              <div class="regex-field-title">Regex patterns <span class="weight">+1 each</span></div>
+              <p class="field-hint">Add and adjust readable matching rules by name — no regex knowledge needed. Each rule is checked against raw extracted text.</p>
+              <div class="regex-preview" id="regexPreview" role="region" aria-labelledby="regexPreviewTitle">
+                <div class="regex-preview-head">
+                  <div>
+                    <strong id="regexPreviewTitle">Human-readable preview</strong>
+                    <p class="field-hint">Adjust rules directly on the cards — generated raw regex, plain-English explanations, and examples update live.</p>
+                  </div>
+                  <span class="regex-mode-badge" id="regexModeBadge">Case-insensitive</span>
+                </div>
+                <div class="regex-tools" role="group" aria-label="Add a rule">
+                  <span class="regex-tools-label">Add a rule:</span>
+                  <button type="button" class="btn btn-preset" data-regex-preset="years" aria-label="Add Years of experience rule">Years of experience</button>
+                  <button type="button" class="btn btn-preset" data-regex-preset="email" aria-label="Add Email address rule">Email address</button>
+                  <button type="button" class="btn btn-preset" data-regex-preset="phone" aria-label="Add Phone number rule">Phone number</button>
+                  <button type="button" class="btn btn-add-custom" data-regex-custom aria-label="Add Custom rule">Custom rule</button>
+                </div>
+                <div id="regexPreviewBody" class="regex-preview-body" aria-live="polite">
+                  <p class="regex-preview-empty">No regex rules yet. Add a preset or <strong>Custom rule</strong> above, or open <strong>Advanced (raw regex)</strong> below to paste your own.</p>
+                </div>
+              </div>
+              <button type="button" id="advancedRegexToggle" class="advanced-toggle" aria-expanded="false" aria-controls="advancedRegexPanel">
+                <span class="advanced-toggle-icon" aria-hidden="true">▸</span>
+                <span>Advanced (raw regex)</span>
+                <span class="advanced-toggle-state" id="advancedRegexToggleState">No raw lines</span>
+              </button>
+              <div id="advancedRegexPanel" class="advanced-regex-panel" hidden>
+                <label class="advanced-regex-label" for="regexPatterns">Raw regex lines (one per line)</label>
+                <textarea id="regexPatterns" rows="4" class="mono" spellcheck="false" placeholder="\b\d+\+?\s+years?\s+(of\s+)?experience\b" aria-describedby="advancedRegexHelp advancedRegexStatus"></textarea>
+                <p class="field-hint" id="advancedRegexHelp">Power-user view of the rules above. One pattern per line; card edits appear here immediately and raw edits sync live to the cards. Invalid lines are rejected before saving.</p>
+                <div class="advanced-regex-actions">
+                  <button type="button" id="validateRawRegexBtn" class="btn btn-secondary btn-small">Validate &amp; sync</button>
+                  <span id="advancedRegexStatus" class="advanced-status" role="status" aria-live="polite">No raw lines yet. Add a preset rule above or type one pattern per line.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="card upload-card" aria-labelledby="uploadTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="uploadTitle">CV files</h2>
+            <p class="card-hint">PDF, DOCX, TXT, or MD. Files are stored in <code>cvs/</code>.</p>
+          </div>
+          <button type="button" id="refreshCvsBtn" class="btn btn-ghost">Refresh</button>
+        </div>
+        <div id="uploadFeedback" class="feedback" role="status" aria-live="polite" hidden></div>
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload CV files by dragging and dropping or choosing files">
+          <div class="drop-icon" aria-hidden="true">↑</div>
+          <div>
+            <strong>Drag &amp; drop CV files here</strong>
+            <span>or click to browse</span>
+          </div>
+          <p class="drop-formats">.pdf · .docx · .txt · .md</p>
+        </div>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" multiple hidden>
+        <div id="selectedFiles" class="selected-files" aria-live="polite"></div>
+        <div class="upload-actions">
+          <button type="button" id="uploadBtn" class="btn btn-primary" disabled>Upload files</button>
+          <button type="button" id="clearSelectedBtn" class="btn btn-ghost" hidden>Clear selection</button>
+        </div>
+        <div class="uploaded-head">
+          <h3>Uploaded files <span id="cvCount" class="count-badge">0</span></h3>
+        </div>
+        <div id="cvListFeedback" class="feedback" role="status" aria-live="polite" hidden></div>
+        <ul id="cvList" class="cv-list">
+          <li class="empty-list">No CVs uploaded yet.</li>
+        </ul>
+      </section>
+
+      <section class="card results-card" aria-labelledby="resultsTitle">
+        <div class="card-head results-head">
+          <div>
+            <h2 id="resultsTitle">Results</h2>
+            <p class="card-hint" id="resultsSummary">Run the parser to see ranked results.</p>
+          </div>
+          <div class="actions results-actions">
+            <button type="button" id="runParserBtn" class="btn btn-primary"><span class="btn-icon" aria-hidden="true">▶</span> Run Parser</button>
+            <a id="downloadJson" class="btn btn-secondary" href="/api/reports/json" download="report.json">Download JSON</a>
+            <a id="downloadCsv" class="btn btn-secondary" href="/api/reports/csv" download="report.csv">Download CSV</a>
+          </div>
+        </div>
+        <div id="resultsFeedback" class="feedback" role="status" aria-live="polite" hidden></div>
+
+        <div class="filters" role="search" aria-label="Filter results">
+          <label class="filter-check" for="passedOnly">
+            <input type="checkbox" id="passedOnly">
+            <span>Passed filters only</span>
+          </label>
+          <label class="filter-field" for="minScore">
+            <span>Min score</span>
+            <input type="number" id="minScore" min="0" step="1" inputmode="numeric" placeholder="Any">
+          </label>
+          <label class="filter-field filter-search" for="searchInput">
+            <span>Search</span>
+            <input type="search" id="searchInput" placeholder="File, skill, warning, sentence…" autocomplete="off">
+          </label>
+          <button type="button" id="clearFiltersBtn" class="btn btn-ghost">Clear filters</button>
+          <span id="visibleCount" class="visible-count" aria-live="polite"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table id="resultsTable">
+            <caption class="sr-only">Parsed CV results. Click a column heading to sort.</caption>
+            <thead>
+              <tr>
+                <th data-key="file" scope="col"><button type="button" class="sort-btn" data-key="file">File <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="passed_filters" scope="col"><button type="button" class="sort-btn" data-key="passed_filters">Passed filters <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="score" scope="col"><button type="button" class="sort-btn" data-key="score">Score <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="missing_required" scope="col"><button type="button" class="sort-btn" data-key="missing_required">Missing required <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="excluded_hits" scope="col"><button type="button" class="sort-btn" data-key="excluded_hits">Excluded hits <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="word_hits" scope="col"><button type="button" class="sort-btn" data-key="word_hits">Word hits <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="sentence_hits" scope="col"><button type="button" class="sort-btn" data-key="sentence_hits">Sentence hits <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="regex_hits" scope="col"><button type="button" class="sort-btn" data-key="regex_hits">Regex hits <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="warnings" scope="col"><button type="button" class="sort-btn" data-key="warnings">Warnings <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                <th data-key="extracted_chars" scope="col"><button type="button" class="sort-btn" data-key="extracted_chars">Extracted chars <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr><td colspan="10" class="empty-cell">No parsed results yet. Upload CVs and click <strong>Run Parser</strong>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer>CV Parser · Static UI served by FastAPI at <code>/</code> · <code>report.json</code> and <code>report.csv</code> are generated on demand.</footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const API = {
+        health: '/api/health',
+        criteria: '/api/criteria',
+        upload: '/api/cvs/upload',
+        cvs: '/api/cvs',
+        parse: '/api/parse',
+        reportJson: '/api/reports/json',
+        reportCsv: '/api/reports/csv'
+      };
+
+      const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'];
+      const LIST_FIELDS = ['missing_required', 'excluded_hits', 'word_hits', 'sentence_hits', 'regex_hits', 'warnings'];
+      const COLUMN_DEFAULT_DIRECTION = {
+        passed_filters: 'desc',
+        score: 'desc',
+        extracted_chars: 'desc'
+      };
+      const HTML_ESCAPES = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      let results = [];
+      let pendingFiles = [];
+      let sortKey = 'passed_filters';
+      let sortDir = 'desc';
+
+      function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value).replace(
+          /[&<>"']/g,
+          (character) => HTML_ESCAPES[character]
+        );
+      }
+
+      function asList(value) {
+        if (Array.isArray(value)) return value;
+        if (value === null || value === undefined || value === '') return [];
+        return [value];
+      }
+
+      function displayFileName(filePath) {
+        const text = String(filePath === null || filePath === undefined ? '' : filePath);
+        const parts = text.split(/[\\/]/);
+        return parts[parts.length - 1] || text;
+      }
+
+      function formatBytes(bytes) {
+        const value = Number(bytes);
+        if (!Number.isFinite(value) || value < 0) return '';
+        if (value < 1024) return `${value} B`;
+        const units = ['KB', 'MB', 'GB'];
+        let size = value / 1024;
+        let unitIndex = 0;
+        while (size >= 1024 && unitIndex < units.length - 1) {
+          size /= 1024;
+          unitIndex += 1;
+        }
+        return `${size.toFixed(size >= 10 ? 0 : 1)} ${units[unitIndex]}`;
+      }
+
+      function formatDate(value) {
+        if (!value) return '';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return String(value);
+        return date.toLocaleString(undefined, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+
+      function showFeedback(element, message, type) {
+        if (!element) return;
+        element.textContent = message;
+        element.className = `feedback feedback-${type || 'info'}`;
+        element.hidden = false;
+      }
+
+      function hideFeedback(element) {
+        if (!element) return;
+        element.textContent = '';
+        element.className = 'feedback';
+        element.hidden = true;
+      }
+
+      async function readApiError(response) {
+        let text = '';
+        try {
+          text = await response.text();
+        } catch (_) {
+          text = '';
+        }
+        let message = text || `${response.status} ${response.statusText}`;
+        try {
+          const data = JSON.parse(text);
+          if (data && data.detail !== undefined) {
+            if (typeof data.detail === 'string') {
+              message = data.detail;
+            } else if (Array.isArray(data.detail)) {
+              message = data.detail
+                .map((item) => {
+                  const location = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : '';
+                  const itemMessage = item.msg || JSON.stringify(item);
+                  return location ? `${location}: ${itemMessage}` : itemMessage;
+                })
+                .join('; ');
+            } else {
+              message = JSON.stringify(data.detail);
+            }
+          }
+        } catch (_) {
+          // Keep the raw response text when the body is not JSON.
+        }
+        return message;
+      }
+
+      async function apiFetch(url, options) {
+        const response = await fetch(url, options);
+        if (!response.ok) {
+          throw new Error(await readApiError(response));
+        }
+        return response;
+      }
+
+      // --- Health badge -----------------------------------------------------
+
+      async function checkHealth() {
+        const badge = $('healthBadge');
+        const text = $('healthText');
+        try {
+          const response = await fetch(API.health, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          if (!data || data.status !== 'ok') throw new Error('Unexpected health response');
+          badge.className = 'health-badge is-online';
+          text.textContent = 'API online';
+          badge.title = 'API healthy — GET /api/health returned {"status":"ok"}';
+        } catch (error) {
+          badge.className = 'health-badge is-offline';
+          text.textContent = 'API offline';
+          badge.title = `API health check failed: ${error.message}`;
+        }
+      }
+
+      // --- Criteria editor --------------------------------------------------
+
+      const criteriaInputs = {
+        required_words: $('requiredWords'),
+        target_words: $('targetWords'),
+        target_sentences: $('targetSentences'),
+        exclude_words: $('excludeWords'),
+        regex_patterns: $('regexPatterns')
+      };
+
+      const EMAIL_PATTERN_BASE = '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}';
+      const PHONE_PATTERN_BASE = '(?:\\+?\\d{1,3}[\\s.-]?)?(?:\\(\\d{3}\\)|\\d{3})[\\s.-]?\\d{3}[\\s.-]?\\d{4}';
+
+      const REGEX_PRESETS = {
+        years: '\\b\\d+\\+?\\s+years?\\s+(of\\s+)?experience\\b',
+        email: `\\b${EMAIL_PATTERN_BASE}\\b`,
+        phone: `${PHONE_PATTERN_BASE}\\b`
+      };
+
+      const REGEX_RULE_TITLES = {
+        years: 'Years of experience',
+        email: 'Email address',
+        phone: 'Phone number',
+        custom: 'Custom rule'
+      };
+
+      const REGEX_CUSTOM_STARTER = '\\bkeyword\\b';
+      const MAX_MIN_YEARS = 9999;
+
+      const REGEX_EXAMPLE_LIBRARY = {
+        [REGEX_PRESETS.years]: {
+          matches: ['6+ years of experience', '3 years experience', '12 years of experience'],
+          nonMatches: [
+            '6+ years of experience',
+            '3 years experience',
+            '5 years of work',
+            'experience required',
+            'intern only'
+          ]
+        },
+        [REGEX_PRESETS.email]: {
+          matches: [
+            'maya.chen@example.com',
+            'jobs@company.co.uk',
+            'maya.chen@example.com_extra'
+          ],
+          nonMatches: [
+            'maya.chen@example.com_extra',
+            'maya.chen@example',
+            'not-an-email',
+            '@example.com'
+          ]
+        },
+        [REGEX_PRESETS.phone]: {
+          matches: [
+            '(206) 555-0142',
+            '+1 206-555-0142',
+            '206-555-01421',
+            '206.555.0142'
+          ],
+          nonMatches: [
+            '206-555-01421',
+            '555-0142',
+            'call me maybe',
+            '12345'
+          ]
+        }
+      };
+
+      function linesToArray(text) {
+        return String(text || '')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+      }
+
+      function arrayToLines(value) {
+        if (Array.isArray(value)) return value.join('\n');
+        if (value === null || value === undefined) return '';
+        return String(value);
+      }
+
+      // --- Regex preview helpers -------------------------------------------
+
+      const CHAR_NAMES = {
+        ' ': 'a space',
+        '.': 'a dot',
+        '_': 'an underscore',
+        '%': 'a percent sign',
+        '+': 'a plus sign',
+        '-': 'a hyphen',
+        '@': 'an at sign',
+        '#': 'a hash sign',
+        '/': 'a forward slash',
+        '\\': 'a backslash',
+        ':': 'a colon',
+        ';': 'a semicolon',
+        ',': 'a comma',
+        '!': 'an exclamation mark',
+        '?': 'a question mark',
+        '=': 'an equals sign',
+        '&': 'an ampersand',
+        "'": 'an apostrophe',
+        '"': 'a double quote',
+        '(': 'an opening parenthesis',
+        ')': 'a closing parenthesis',
+        '[': 'an opening square bracket',
+        ']': 'a closing square bracket',
+        '{': 'an opening curly brace',
+        '}': 'a closing curly brace',
+        '<': 'a less-than sign',
+        '>': 'a greater-than sign',
+        '|': 'a vertical bar',
+        '^': 'a caret',
+        '$': 'a dollar sign',
+        '*': 'an asterisk',
+        '~': 'a tilde',
+        '`': 'a backtick'
+      };
+
+      function describeChar(character) {
+        return CHAR_NAMES[character] || `“${character}”`;
+      }
+
+      function formatChoiceList(items) {
+        if (items.length === 0) return '';
+        if (items.length === 1) return items[0];
+        if (items.length === 2) return `${items[0]} or ${items[1]}`;
+        return `${items.slice(0, -1).join(', ')}, or ${items[items.length - 1]}`;
+      }
+
+      function readCharClassToken(content, start) {
+        if (content[start] === '\\' && start + 1 < content.length) {
+          const next = content[start + 1];
+          const controls = {
+            d: ['digits', '1'],
+            D: ['non-digit characters', 'a'],
+            w: ['word characters (letters, digits, or underscore)', 'a'],
+            W: ['non-word characters', '!'],
+            s: ['whitespace', ' '],
+            S: ['non-whitespace characters', 'a'],
+            n: ['a newline', '\n'],
+            r: ['a carriage return', '\r'],
+            t: ['a tab', '\t']
+          };
+          if (controls[next]) {
+            return {
+              raw: `\\${next}`,
+              label: controls[next][0],
+              sample: controls[next][1],
+              end: start + 2
+            };
+          }
+          return {
+            raw: `\\${next}`,
+            char: next,
+            label: describeChar(next),
+            sample: next,
+            end: start + 2
+          };
+        }
+        const character = content[start];
+        return {
+          raw: character,
+          char: character,
+          label: describeChar(character),
+          sample: character,
+          end: start + 1
+        };
+      }
+
+      function describeRange(from, to) {
+        if (from === 'a' && to === 'z') return { label: 'lowercase letters a–z', sample: 'a' };
+        if (from === 'A' && to === 'Z') return { label: 'uppercase letters A–Z', sample: 'A' };
+        if (/^\d$/.test(from) && /^\d$/.test(to)) {
+          return { label: `digits ${from}–${to}`, sample: from };
+        }
+        return { label: `characters from “${from}” to “${to}”`, sample: from };
+      }
+
+      function describeCharacterClass(content, negated) {
+        const parts = [];
+        let sample = '';
+        let index = 0;
+        while (index < content.length) {
+          const token = readCharClassToken(content, index);
+          if (
+            token.char !== undefined &&
+            content[token.end] === '-' &&
+            token.end + 1 < content.length
+          ) {
+            const rangeEnd = readCharClassToken(content, token.end + 1);
+            if (rangeEnd.char !== undefined) {
+              const range = describeRange(token.char, rangeEnd.char);
+              parts.push(range.label);
+              if (!sample) sample = range.sample;
+              index = rangeEnd.end;
+              continue;
+            }
+          }
+          parts.push(token.label);
+          if (!sample) sample = token.sample || '';
+          index = token.end;
+        }
+        const labels = parts.length > 0 ? parts : ['characters'];
+        const list = formatChoiceList(labels);
+        if (negated) {
+          const replacement = sample === 'x' ? 'Z' : 'x';
+          return {
+            desc: `any character except ${list}`,
+            plural: `characters except ${list}`,
+            sample: sample === replacement ? '7' : replacement
+          };
+        }
+        return {
+          desc: `a character from ${list}`,
+          plural: `characters from ${list}`,
+          sample: sample || 'a'
+        };
+      }
+
+      function readQuantifier(pattern, start) {
+        const character = pattern[start];
+        if (character === '*' || character === '+' || character === '?') {
+          let end = start + 1;
+          let lazy = false;
+          if (pattern[end] === '?') {
+            lazy = true;
+            end += 1;
+          }
+          return {
+            quant: {
+              kind: character === '*' ? 'star' : character === '+' ? 'plus' : 'optional',
+              min: character === '+' ? 1 : 0,
+              max: character === '+' || character === '*' ? null : 1,
+              lazy,
+              raw: pattern.slice(start, end)
+            },
+            end
+          };
+        }
+        if (character === '{') {
+          const match = /^\{(\d+)(?:,(\d*))?\}/.exec(pattern.slice(start));
+          if (match) {
+            let end = start + match[0].length;
+            let lazy = false;
+            if (pattern[end] === '?') {
+              lazy = true;
+              end += 1;
+            }
+            const min = Number(match[1]);
+            const hasComma = match[0].indexOf(',') !== -1;
+            const max = hasComma ? (match[2] === '' ? null : Number(match[2])) : min;
+            return {
+              quant: {
+                kind: 'range',
+                min,
+                max,
+                lazy,
+                raw: pattern.slice(start, end)
+              },
+              end
+            };
+          }
+        }
+        return null;
+      }
+
+      function applyQuantifier(atom, quant) {
+        if (!quant) return { ...atom, quantKind: null };
+        let kind = quant.kind;
+        if (kind === 'range' && quant.min === 0 && quant.max === 1) kind = 'optional';
+        const many = atom.plural || `${atom.desc} repeated`;
+        let desc = atom.desc;
+        let sample = atom.sample || '';
+        if (kind === 'optional') {
+          desc = /^(a|an) /.test(atom.desc)
+            ? atom.desc.replace(/^(a|an) /, 'an optional ')
+            : `optional ${atom.desc}`;
+        } else if (kind === 'star') {
+          desc = `zero or more ${many}`;
+        } else if (kind === 'plus') {
+          desc = `one or more ${many}`;
+        } else {
+          const min = quant.min;
+          const max = quant.max;
+          if (min >= 1 && max === 1) {
+            desc = atom.desc;
+          } else if (min === 0 && max !== null) {
+            desc = `up to ${max} ${many}`;
+          } else if (max === null) {
+            desc = `${min} or more ${many}`;
+          } else if (min === max) {
+            desc = `exactly ${min} ${many}`;
+          } else {
+            desc = `between ${min} and ${max} ${many}`;
+          }
+          let copies = Math.max(1, min);
+          if (max === 0) copies = 0;
+          if (max !== null) copies = Math.min(copies, max);
+          sample = (atom.sample || '').repeat(copies);
+        }
+        if (quant.lazy) desc += ' (as few as possible)';
+        return { ...atom, raw: atom.raw + quant.raw, desc, sample, quantKind: kind };
+      }
+
+      function explainRegexPattern(pattern) {
+        let index = 0;
+        const length = pattern.length;
+
+        function formatSequence(items) {
+          const phrases = [];
+          for (let itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
+            const item = items[itemIndex];
+            const next = items[itemIndex + 1];
+            if (
+              next &&
+              item.kind === 'literal-run' &&
+              next.kind === 'literal-char' &&
+              next.quantKind === 'optional'
+            ) {
+              const note = item.text === 'year' && next.char === 's'
+                ? ' (singular or plural)'
+                : '';
+              phrases.push(
+                `the literal text “${item.text}” followed by an optional “${next.char}”${note}`
+              );
+              itemIndex += 1;
+              continue;
+            }
+            if (item.desc) phrases.push(item.desc);
+          }
+          return phrases.join(', then ');
+        }
+
+        function parseGroup(depth) {
+          const start = index;
+          index += 1;
+          let modifier = 'capture';
+          let name = '';
+          let flagText = '';
+          if (pattern[index] === '?') {
+            const rest = pattern.slice(index);
+            if (rest.indexOf('?:') === 0) {
+              modifier = 'noncapture';
+              index += 2;
+            } else if (rest.indexOf('?=') === 0) {
+              modifier = 'lookahead';
+              index += 2;
+            } else if (rest.indexOf('?!') === 0) {
+              modifier = 'neg-lookahead';
+              index += 2;
+            } else if (rest.indexOf('?<=') === 0) {
+              modifier = 'lookbehind';
+              index += 3;
+            } else if (rest.indexOf('?<!') === 0) {
+              modifier = 'neg-lookbehind';
+              index += 3;
+            } else if (rest.indexOf('?P<') === 0 || rest.indexOf('?<') === 0) {
+              const isPythonName = rest.indexOf('?P<') === 0;
+              const nameStart = index + (isPythonName ? 3 : 2);
+              const close = pattern.indexOf('>', nameStart);
+              if (close === -1) throw new Error('A group name is missing its closing “>”.');
+              name = pattern.slice(nameStart, close);
+              modifier = 'named';
+              index = close + 1;
+            } else if (rest.indexOf('?#') === 0) {
+              const close = pattern.indexOf(')', index + 2);
+              if (close === -1) throw new Error('A comment group is missing its closing “)”.');
+              index = close + 1;
+              return {
+                kind: 'comment',
+                raw: pattern.slice(start, index),
+                desc: '',
+                sample: ''
+              };
+            } else if (/^\?[aiLmsux-]+\)/.test(rest)) {
+              const close = pattern.indexOf(')', index);
+              flagText = pattern.slice(index + 1, close);
+              index = close + 1;
+              return {
+                kind: 'flag',
+                raw: pattern.slice(start, index),
+                desc: `an inline flag setting “${flagText}”`,
+                sample: ''
+              };
+            } else if (/^\?[aiLmsux-]+:/.test(rest)) {
+              const colon = pattern.indexOf(':', index);
+              flagText = pattern.slice(index + 1, colon);
+              modifier = 'flags';
+              index = colon + 1;
+            } else {
+              index += 1;
+            }
+          }
+
+          const alternatives = parseAlternation(')', depth + 1);
+          if (pattern[index] !== ')') throw new Error('A parenthesis is missing its closing “)”.');
+          index += 1;
+          const raw = pattern.slice(start, index);
+          const alternativeDescriptions = alternatives
+            .map((items) => formatSequence(items))
+            .filter(Boolean);
+          const inner = alternativeDescriptions.length > 1
+            ? `either (${alternativeDescriptions.join(') or (')})`
+            : (alternativeDescriptions[0] || 'an empty string');
+          const firstSample = alternatives[0]
+            .map((item) => item.sample || '')
+            .join('');
+          const consumesText = modifier !== 'lookahead' &&
+            modifier !== 'neg-lookahead' &&
+            modifier !== 'lookbehind' &&
+            modifier !== 'neg-lookbehind';
+          const sample = consumesText ? firstSample : '';
+          let desc = `a group containing ${inner}`;
+          let plural = `groups containing ${inner}`;
+          if (modifier === 'named') {
+            desc = `a named group “${name}” containing ${inner}`;
+            plural = `named groups “${name}” containing ${inner}`;
+          } else if (modifier === 'lookahead') {
+            desc = `a lookahead requiring ${inner}`;
+            plural = `lookaheads requiring ${inner}`;
+          } else if (modifier === 'neg-lookahead') {
+            desc = `a point not followed by ${inner}`;
+            plural = `points not followed by ${inner}`;
+          } else if (modifier === 'lookbehind') {
+            desc = `a lookbehind requiring ${inner}`;
+            plural = `lookbehinds requiring ${inner}`;
+          } else if (modifier === 'neg-lookbehind') {
+            desc = `a point not preceded by ${inner}`;
+            plural = `points not preceded by ${inner}`;
+          } else if (modifier === 'flags') {
+            desc = `a group with inline flags “${flagText}” containing ${inner}`;
+            plural = `groups with inline flags “${flagText}” containing ${inner}`;
+          }
+          return { kind: 'group', raw, desc, plural, sample };
+        }
+
+        function parseQuantified(atom) {
+          const quantifier = readQuantifier(pattern, index);
+          if (quantifier) {
+            index = quantifier.end;
+            return applyQuantifier(atom, quantifier.quant);
+          }
+          return applyQuantifier(atom, null);
+        }
+
+        function parseEscape() {
+          const start = index;
+          const next = pattern[index + 1];
+          index += 2;
+          const controls = {
+            d: ['a digit', 'digits', '3'],
+            D: ['a non-digit character', 'non-digit characters', 'a'],
+            w: ['a word character (letter, digit, or underscore)', 'word characters', 'a'],
+            W: ['a non-word character', 'non-word characters', '!'],
+            s: ['a whitespace character', 'whitespace characters', ' '],
+            S: ['a non-whitespace character', 'non-whitespace characters', 'a'],
+            n: ['a newline', 'newlines', '\n'],
+            r: ['a carriage return', 'carriage returns', '\r'],
+            t: ['a tab', 'tabs', '\t'],
+            f: ['a form feed', 'form feeds', '\f'],
+            v: ['a vertical tab', 'vertical tabs', '\v'],
+            '0': ['a null character', 'null characters', '\0']
+          };
+          if (next === 'b') {
+            return applyQuantifier({
+              kind: 'anchor',
+              raw: '\\b',
+              desc: 'a word boundary (the edge of a word)',
+              plural: 'word boundaries',
+              sample: ''
+            }, null);
+          }
+          if (next === 'B') {
+            return applyQuantifier({
+              kind: 'anchor',
+              raw: '\\B',
+              desc: 'a non-word boundary (inside a word)',
+              plural: 'non-word boundaries',
+              sample: ''
+            }, null);
+          }
+          if (next === 'A') {
+            return {
+              kind: 'anchor',
+              raw: '\\A',
+              desc: 'the start of the text',
+              plural: 'the start of the text',
+              sample: ''
+            };
+          }
+          if (next === 'Z' || next === 'z') {
+            return {
+              kind: 'anchor',
+              raw: `\\${next}`,
+              desc: 'the end of the text',
+              plural: 'the end of the text',
+              sample: ''
+            };
+          }
+          if (controls[next]) {
+            return parseQuantified({
+              kind: 'atom',
+              raw: `\\${next}`,
+              desc: controls[next][0],
+              plural: controls[next][1],
+              sample: controls[next][2]
+            });
+          }
+          if (/[1-9]/.test(next)) {
+            return parseQuantified({
+              kind: 'atom',
+              raw: `\\${next}`,
+              desc: `the same text matched by capturing group ${next}`,
+              plural: `repetitions of capturing group ${next}`,
+              sample: ''
+            });
+          }
+          if (next === 'x' && /^[0-9A-Fa-f]{2}$/.test(pattern.slice(index, index + 2))) {
+            const character = String.fromCharCode(parseInt(pattern.slice(index, index + 2), 16));
+            index += 2;
+            return parseQuantified({
+              kind: 'literal-char',
+              raw: pattern.slice(start, index),
+              char: character,
+              desc: `the literal character “${character}”`,
+              plural: `literal “${character}” characters`,
+              sample: character
+            });
+          }
+          if (next === 'u' && /^[0-9A-Fa-f]{4}$/.test(pattern.slice(index, index + 4))) {
+            const character = String.fromCharCode(parseInt(pattern.slice(index, index + 4), 16));
+            index += 4;
+            return parseQuantified({
+              kind: 'literal-char',
+              raw: pattern.slice(start, index),
+              char: character,
+              desc: `the literal character “${character}”`,
+              plural: `literal “${character}” characters`,
+              sample: character
+            });
+          }
+          if (/[A-Za-z]/.test(next)) {
+            return parseQuantified({
+              kind: 'atom',
+              raw: `\\${next}`,
+              desc: `the escape sequence “\\${next}”`,
+              plural: `escape sequences “\\${next}”`,
+              sample: ''
+            });
+          }
+          return parseQuantified({
+            kind: 'literal-char',
+            raw: `\\${next}`,
+            char: next,
+            desc: `a literal “${next}”`,
+            plural: `literal “${next}” characters`,
+            sample: next
+          });
+        }
+
+        function parseAtomOrLiteral(depth) {
+          const character = pattern[index];
+          if (character === '\\') return parseEscape();
+          if (character === '(') {
+            const group = parseGroup(depth);
+            if (!group || group.kind === 'comment' || group.kind === 'flag') return group;
+            return parseQuantified(group);
+          }
+          if (character === '[') {
+            const start = index;
+            let cursor = index + 1;
+            let negated = false;
+            if (pattern[cursor] === '^') {
+              negated = true;
+              cursor += 1;
+            }
+            let content = '';
+            if (pattern[cursor] === ']') {
+              content += ']';
+              cursor += 1;
+            }
+            while (cursor < length && pattern[cursor] !== ']') {
+              if (pattern[cursor] === '\\' && cursor + 1 < length) {
+                content += pattern[cursor] + pattern[cursor + 1];
+                cursor += 2;
+              } else {
+                content += pattern[cursor];
+                cursor += 1;
+              }
+            }
+            if (cursor >= length) throw new Error('A square bracket is missing its closing “]”.');
+            index = cursor + 1;
+            const info = describeCharacterClass(content, negated);
+            return parseQuantified({
+              kind: 'class',
+              raw: pattern.slice(start, index),
+              desc: info.desc,
+              plural: info.plural,
+              sample: info.sample
+            });
+          }
+          if (character === '.') {
+            index += 1;
+            return parseQuantified({
+              kind: 'atom',
+              raw: '.',
+              desc: 'any character (except a newline)',
+              plural: 'characters (except newlines)',
+              sample: 'x'
+            });
+          }
+          if (character === '^') {
+            index += 1;
+            return {
+              kind: 'anchor',
+              raw: '^',
+              desc: 'the start of the text',
+              plural: 'the start of the text',
+              sample: ''
+            };
+          }
+          if (character === '$') {
+            index += 1;
+            return {
+              kind: 'anchor',
+              raw: '$',
+              desc: 'the end of the text',
+              plural: 'the end of the text',
+              sample: ''
+            };
+          }
+          if (character === ' ' || character === '\t') {
+            index += 1;
+            return parseQuantified({
+              kind: 'literal-char',
+              raw: character,
+              char: character,
+              desc: character === ' ' ? 'a literal space' : 'a literal tab',
+              plural: character === ' ' ? 'literal spaces' : 'literal tabs',
+              sample: character
+            });
+          }
+          const isPlainLiteral = (value) =>
+            !'\\^$.|?*+()[]{}'.includes(value) && value !== ' ' && value !== '\t';
+          if (isPlainLiteral(character)) {
+            const runStart = index;
+            let runText = '';
+            while (index < length && isPlainLiteral(pattern[index])) {
+              if (readQuantifier(pattern, index + 1)) break;
+              runText += pattern[index];
+              index += 1;
+            }
+            if (runText.length > 0) {
+              const singleCharacter = runText.length === 1;
+              return {
+                kind: 'literal-run',
+                raw: pattern.slice(runStart, index),
+                text: runText,
+                desc: singleCharacter
+                  ? `the literal character “${runText}”`
+                  : `the literal text “${runText}”`,
+                plural: `repetitions of “${runText}”`,
+                sample: runText
+              };
+            }
+            const literal = pattern[index];
+            index += 1;
+            return parseQuantified({
+              kind: 'literal-char',
+              raw: literal,
+              char: literal,
+              desc: `a literal “${literal}”`,
+              plural: `literal “${literal}” characters`,
+              sample: literal
+            });
+          }
+          index += 1;
+          if ('*+?'.includes(character)) {
+            return {
+              kind: 'atom',
+              raw: character,
+              desc: `the symbol “${character}”`,
+              plural: `“${character}” symbols`,
+              sample: ''
+            };
+          }
+          return parseQuantified({
+            kind: 'literal-char',
+            raw: character,
+            char: character,
+            desc: `a literal “${character}”`,
+            plural: `literal “${character}” characters`,
+            sample: character
+          });
+        }
+
+        function parseAlternation(stopCharacter, depth) {
+          if (depth > 25) throw new Error('The pattern is nested too deeply to preview.');
+          const alternatives = [];
+          let items = [];
+          while (index < length) {
+            const character = pattern[index];
+            if (stopCharacter && character === stopCharacter) break;
+            if (character === '|') {
+              alternatives.push(items);
+              items = [];
+              index += 1;
+              continue;
+            }
+            const before = index;
+            const item = parseAtomOrLiteral(depth);
+            if (item) items.push(item);
+            if (index === before) index += 1;
+          }
+          alternatives.push(items);
+          return alternatives;
+        }
+
+        const alternatives = parseAlternation(null, 0);
+        const descriptions = alternatives
+          .map((items) => formatSequence(items))
+          .filter(Boolean);
+        const summary = descriptions.length > 1
+          ? descriptions.join(' or ')
+          : (descriptions[0] || 'an empty pattern');
+        const sample = alternatives[0]
+          .map((item) => item.sample || '')
+          .join('');
+        return {
+          summary: `${summary.charAt(0).toUpperCase()}${summary.slice(1)}.`,
+          sample
+        };
+      }
+
+      function buildRegexExamples(pattern, regex, generatedSample, kind) {
+        const curated = (kind && kind !== 'custom' && REGEX_EXAMPLE_LIBRARY[REGEX_PRESETS[kind]])
+          || REGEX_EXAMPLE_LIBRARY[pattern];
+        let matches = [];
+        let nonMatches = [];
+        if (curated) {
+          matches = curated.matches.filter((value) => regex.test(value));
+          nonMatches = curated.nonMatches.filter((value) => !regex.test(value));
+        }
+        if (matches.length === 0 || nonMatches.length === 0) {
+          const pool = [
+            generatedSample,
+            '6+ years of experience',
+            '3 years experience',
+            '12 years of experience',
+            'maya.chen@example.com',
+            '(206) 555-0142',
+            'hello world',
+            'sample text 123',
+            'no match here!'
+          ].filter((value, poolIndex, values) =>
+            value && values.indexOf(value) === poolIndex
+          );
+          matches = Array.from(new Set(matches.concat(pool.filter((value) => regex.test(value)))));
+          nonMatches = Array.from(
+            new Set(nonMatches.concat(pool.filter((value) => !regex.test(value))))
+          );
+        }
+        return {
+          matches: matches.slice(0, 3),
+          nonMatches: nonMatches.slice(0, 3)
+        };
+      }
+
+      function describeRegexError(error) {
+        const message = String(error && error.message ? error.message : error || '');
+        const lower = message.toLowerCase();
+        if (lower.includes('unterminated group')) {
+          return 'A parenthesis is still open. Add the missing “)” or remove the extra “(”.';
+        }
+        if (lower.includes('unmatched')) {
+          return 'There is an extra closing parenthesis “)”. Remove it or add its matching “(”.';
+        }
+        if (lower.includes('unterminated character class')) {
+          return 'A square bracket is still open. Add the missing “]” or remove the extra “[”.';
+        }
+        if (lower.includes('nothing to repeat')) {
+          return 'A quantifier such as “*”, “+”, “?”, or “{…}” has nothing before it to repeat.';
+        }
+        if (lower.includes('numbers out of order')) {
+          return 'A “{min,max}” repeat count is invalid because the minimum is larger than the maximum.';
+        }
+        if (lower.includes('invalid quantifier')) {
+          return 'A “{…}” repeat count is not valid. Use forms such as “{3}”, “{2,}”, or “{2,4}”.';
+        }
+        if (lower.includes('invalid group')) {
+          return 'A group prefix such as “(?:” or “(?=” is incomplete or uses unsupported syntax.';
+        }
+        if (lower.includes('invalid escape') || lower.includes('\\ at end')) {
+          return 'A backslash at the end has nothing to escape. Add a character after it or remove it.';
+        }
+        if (lower.includes('duplicate capture group name')) {
+          return 'Two named groups use the same name. Give each group a unique name.';
+        }
+        if (lower.includes('invalid named capture') || lower.includes('invalid capture group name')) {
+          return 'A named group name is invalid. Use letters, digits, and underscores, and start with a letter or underscore.';
+        }
+        const cleaned = message
+          .replace(/^Invalid regular expression:\s*\/[\s\S]*\/[a-z]*:\s*/i, '')
+          .trim();
+        return cleaned
+          ? `The pattern could not be parsed: ${cleaned}`
+          : 'The pattern could not be parsed. Check for unmatched parentheses or brackets and trailing backslashes.';
+      }
+
+      const EMPTY_REGEX_RULES_HTML = '<p class="regex-preview-empty">No regex rules yet. Add a preset or <strong>Custom rule</strong> above, or open <strong>Advanced (raw regex)</strong> below to paste your own.</p>';
+
+      let regexRules = [];
+      let nextRegexRuleId = 1;
+      let yearsMinLookupCache = null;
+
+      function newRegexRuleId() {
+        const id = nextRegexRuleId;
+        nextRegexRuleId += 1;
+        return id;
+      }
+
+      function createYearsDefaults() {
+        return { minYears: '', allowPlus: true, requireOf: false, wholeWord: true };
+      }
+
+      function createDefaultRule(kind) {
+        if (kind === 'years') {
+          return {
+            id: newRegexRuleId(),
+            kind: 'years',
+            label: '',
+            wholeWord: true,
+            years: createYearsDefaults(),
+            customRaw: ''
+          };
+        }
+        if (kind === 'email' || kind === 'phone') {
+          return {
+            id: newRegexRuleId(),
+            kind,
+            label: '',
+            wholeWord: true,
+            years: createYearsDefaults(),
+            customRaw: ''
+          };
+        }
+        return {
+          id: newRegexRuleId(),
+          kind: 'custom',
+          label: '',
+          wholeWord: false,
+          years: createYearsDefaults(),
+          customRaw: REGEX_CUSTOM_STARTER
+        };
+      }
+
+      function numberAtLeastExpression(min) {
+        if (min <= 0) return '\\d+';
+        if (min === 1) return '[1-9]\\d*';
+        const digits = String(min);
+        const count = digits.length;
+        const alternatives = [];
+        for (let i = 0; i < count; i += 1) {
+          const digit = Number(digits[i]);
+          const remaining = count - i - 1;
+          if (digit < 9) {
+            const range = digit + 1 === 9 ? '9' : `[${digit + 1}-9]`;
+            let suffix = '';
+            if (remaining === 1) suffix = '\\d';
+            else if (remaining > 1) suffix = `\\d{${remaining}}`;
+            alternatives.push(`${digits.slice(0, i)}${range}${suffix}`);
+          }
+        }
+        alternatives.push(digits);
+        const longerSuffix = count === 1 ? '\\d+' : `\\d{${count},}`;
+        alternatives.push(`[1-9]${longerSuffix}`);
+        return `(?:${alternatives.join('|')})`;
+      }
+
+      function getYearsMinLookup() {
+        if (yearsMinLookupCache) return yearsMinLookupCache;
+        const lookup = new Map();
+        for (let value = 1; value <= MAX_MIN_YEARS; value += 1) {
+          lookup.set(numberAtLeastExpression(value), value);
+        }
+        yearsMinLookupCache = lookup;
+        return lookup;
+      }
+
+      function normalizedMinYears(years) {
+        const raw = String(years && years.minYears !== undefined ? years.minYears : '').trim();
+        if (!raw) return 0;
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value <= 0) return 0;
+        return Math.min(Math.floor(value), MAX_MIN_YEARS);
+      }
+
+      function buildYearsPattern(years) {
+        const min = normalizedMinYears(years);
+        const numberExpression = min > 0 ? numberAtLeastExpression(min) : '\\d+';
+        const plusExpression = years.allowPlus ? '\\+?' : '';
+        const ofExpression = years.requireOf ? 'of\\s+' : '(of\\s+)?';
+        const boundary = years.wholeWord ? '\\b' : '';
+        return `${boundary}${numberExpression}${plusExpression}\\s+years?\\s+${ofExpression}experience${boundary}`;
+      }
+
+      function buildYearsSummary(years) {
+        const min = normalizedMinYears(years);
+        const parts = [
+          min > 0
+            ? `Matches ${min} or more years of experience.`
+            : 'Matches any number of years of experience.',
+          years.allowPlus
+            ? 'An optional “+” is allowed after the number.'
+            : 'A “+” is not allowed after the number.',
+          years.requireOf
+            ? 'The word “of” is required before “experience”.'
+            : 'The word “of” is optional before “experience”.',
+          years.wholeWord
+            ? 'Whole-word matching is on (word boundaries at both ends).'
+            : 'Whole-word matching is off (no word boundaries).'
+        ];
+        return parts.join(' ');
+      }
+
+      function buildEmailPattern(wholeWord) {
+        return wholeWord ? `\\b${EMAIL_PATTERN_BASE}\\b` : EMAIL_PATTERN_BASE;
+      }
+
+      function buildPhonePattern(wholeWord) {
+        return wholeWord ? `${PHONE_PATTERN_BASE}\\b` : PHONE_PATTERN_BASE;
+      }
+
+      function parseYearsPattern(pattern) {
+        const match = /^(\\b)?(.+?)(\\\+\?)?\\s\+years\?\\s\+(?:(\(of\\s\+\)\?)|(of\\s\+))experience(\\b)?$/.exec(pattern);
+        if (!match) return null;
+        const hasStartBoundary = Boolean(match[1]);
+        const hasEndBoundary = Boolean(match[6]);
+        if (hasStartBoundary !== hasEndBoundary) return null;
+        const numberExpression = match[2];
+        let minYears = '';
+        if (numberExpression !== '\\d+') {
+          const lookup = getYearsMinLookup();
+          if (!lookup.has(numberExpression)) return null;
+          minYears = String(lookup.get(numberExpression));
+        }
+        return {
+          minYears,
+          allowPlus: Boolean(match[3]),
+          requireOf: Boolean(match[5]),
+          wholeWord: hasStartBoundary
+        };
+      }
+
+      function parseEmailWholeWord(pattern) {
+        if (pattern === buildEmailPattern(true)) return true;
+        if (pattern === buildEmailPattern(false)) return false;
+        return null;
+      }
+
+      function parsePhoneWholeWord(pattern) {
+        if (pattern === buildPhonePattern(true)) return true;
+        if (pattern === buildPhonePattern(false)) return false;
+        return null;
+      }
+
+      function ruleRawPattern(rule) {
+        if (!rule) return '';
+        if (rule.kind === 'years') return buildYearsPattern(rule.years || createYearsDefaults());
+        if (rule.kind === 'email') return buildEmailPattern(Boolean(rule.wholeWord));
+        if (rule.kind === 'phone') return buildPhonePattern(Boolean(rule.wholeWord));
+        return String(rule.customRaw === undefined ? '' : rule.customRaw);
+      }
+
+      function ruleDisplayTitle(rule) {
+        if (!rule) return 'Custom rule';
+        if (rule.kind === 'years') return 'Years of experience';
+        const label = String(rule.label || '').trim();
+        if (label) return label;
+        return REGEX_RULE_TITLES[rule.kind] || 'Custom rule';
+      }
+
+      function createRuleFromPattern(pattern, previous) {
+        const trimmed = String(pattern || '').trim();
+        if (previous && ruleRawPattern(previous).trim() === trimmed) {
+          return previous;
+        }
+        const years = parseYearsPattern(trimmed);
+        if (years) {
+          return {
+            id: previous ? previous.id : newRegexRuleId(),
+            kind: 'years',
+            label: '',
+            wholeWord: years.wholeWord,
+            years,
+            customRaw: ''
+          };
+        }
+        const emailWholeWord = parseEmailWholeWord(trimmed);
+        if (emailWholeWord !== null) {
+          const keepLabel = previous && (previous.kind === 'email' || previous.kind === 'phone');
+          return {
+            id: previous ? previous.id : newRegexRuleId(),
+            kind: 'email',
+            label: keepLabel ? previous.label : '',
+            wholeWord: emailWholeWord,
+            years: createYearsDefaults(),
+            customRaw: ''
+          };
+        }
+        const phoneWholeWord = parsePhoneWholeWord(trimmed);
+        if (phoneWholeWord !== null) {
+          const keepLabel = previous && (previous.kind === 'email' || previous.kind === 'phone');
+          return {
+            id: previous ? previous.id : newRegexRuleId(),
+            kind: 'phone',
+            label: keepLabel ? previous.label : '',
+            wholeWord: phoneWholeWord,
+            years: createYearsDefaults(),
+            customRaw: ''
+          };
+        }
+        return {
+          id: previous ? previous.id : newRegexRuleId(),
+          kind: 'custom',
+          label: previous && previous.kind === 'custom' ? previous.label : '',
+          wholeWord: false,
+          years: createYearsDefaults(),
+          customRaw: trimmed
+        };
+      }
+
+      function syncRulesFromRawTextarea() {
+        const input = criteriaInputs.regex_patterns;
+        if (!input) return;
+        const previous = regexRules;
+        regexRules = linesToArray(input.value).map((pattern, index) =>
+          createRuleFromPattern(pattern, previous[index] || null)
+        );
+      }
+
+      function writeRulesToTextarea() {
+        const input = criteriaInputs.regex_patterns;
+        if (!input) return;
+        input.value = regexRules.map((rule) => ruleRawPattern(rule).trim()).join('\n');
+      }
+
+      function renderRegexExampleRows(examples) {
+        const matchExamples = examples.matches.length > 0
+          ? examples.matches
+            .map((value) => `<code class="regex-example regex-example-match">${escapeHtml(value)}</code>`)
+            .join('')
+          : '<span class="regex-example-none">No simple matching example could be generated.</span>';
+        const nonMatchExamples = examples.nonMatches.length > 0
+          ? examples.nonMatches
+            .map((value) => `<code class="regex-example regex-example-nonmatch">${escapeHtml(value)}</code>`)
+            .join('')
+          : '<span class="regex-example-none">Every simple example matches this pattern.</span>';
+        return `
+          <div class="regex-examples">
+            <div class="regex-example-row">
+              <span class="regex-example-label">Matches</span>
+              ${matchExamples}
+            </div>
+            <div class="regex-example-row">
+              <span class="regex-example-label">Doesn’t match</span>
+              ${nonMatchExamples}
+            </div>
+          </div>`;
+      }
+
+      function renderRuleValidation(rule, evaluation, index) {
+        if (rule.kind !== 'custom') return '';
+        const className = evaluation.valid ? 'rule-validation is-ok' : 'rule-validation is-error';
+        const message = evaluation.valid
+          ? 'Valid pattern — this rule is active.'
+          : `${evaluation.error} Fix the pattern above, or remove the rule.`;
+        return `<p class="${className}" id="ruleValidation-${index}" data-rule-validation="${index}" role="status" aria-live="polite">${escapeHtml(message)}</p>`;
+      }
+
+      function renderRuleControls(rule, index, evaluation) {
+        if (rule.kind === 'years') {
+          const years = rule.years || createYearsDefaults();
+          return `
+            <div class="regex-rule-controls" role="group" aria-label="Years of experience settings">
+              <label class="rule-control is-compact">
+                <span class="rule-control-label">Minimum years</span>
+                <input type="number" class="rule-input" min="0" max="${MAX_MIN_YEARS}" step="1" inputmode="numeric" placeholder="Any" value="${escapeHtml(years.minYears)}" data-rule-field="minYears" data-rule-index="${index}" aria-label="Minimum years (blank for any)" title="Leave blank for any number of years">
+              </label>
+              <div class="rule-toggles" role="group" aria-label="Years of experience options">
+                <label class="rule-toggle"><input type="checkbox" data-rule-field="allowPlus" data-rule-index="${index}" ${years.allowPlus ? 'checked' : ''}> Allow +</label>
+                <label class="rule-toggle"><input type="checkbox" data-rule-field="requireOf" data-rule-index="${index}" ${years.requireOf ? 'checked' : ''}> Require 'of'</label>
+                <label class="rule-toggle"><input type="checkbox" data-rule-field="wholeWord" data-rule-index="${index}" ${years.wholeWord ? 'checked' : ''}> Whole word</label>
+              </div>
+            </div>`;
+        }
+        if (rule.kind === 'email' || rule.kind === 'phone') {
+          const defaultTitle = REGEX_RULE_TITLES[rule.kind];
+          const wholeWordTitle = rule.kind === 'email'
+            ? 'Add word boundaries at both ends so only a whole email address matches'
+            : 'Add a word boundary at the end so only a whole phone number matches';
+          return `
+            <div class="regex-rule-controls" role="group" aria-label="${escapeHtml(defaultTitle)} settings">
+              <label class="rule-control is-grow">
+                <span class="rule-control-label">Friendly label</span>
+                <input type="text" class="rule-input" data-rule-field="label" data-rule-index="${index}" value="${escapeHtml(rule.label)}" placeholder="${escapeHtml(defaultTitle)}" maxlength="60" autocomplete="off">
+              </label>
+              <div class="rule-toggles" role="group" aria-label="${escapeHtml(defaultTitle)} options">
+                <label class="rule-toggle" title="${escapeHtml(wholeWordTitle)}"><input type="checkbox" data-rule-field="wholeWord" data-rule-index="${index}" ${rule.wholeWord ? 'checked' : ''}> Whole word</label>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="rule-form">
+            <div class="rule-form-row">
+              <label class="rule-control is-grow">
+                <span class="rule-control-label">Friendly label</span>
+                <input type="text" class="rule-input" data-rule-field="label" data-rule-index="${index}" value="${escapeHtml(rule.label)}" placeholder="Custom rule" maxlength="60" autocomplete="off">
+              </label>
+              <label class="rule-control is-grow">
+                <span class="rule-control-label">Raw regex pattern</span>
+                <input type="text" class="rule-input mono${evaluation.valid ? '' : ' is-invalid'}" data-rule-field="customRaw" data-rule-index="${index}" value="${escapeHtml(rule.customRaw)}" placeholder="e.g. \\b[A-Z]{2}\\d{4}\\b" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="ruleValidation-${index}" aria-invalid="${evaluation.valid ? 'false' : 'true'}">
+              </label>
+            </div>
+            ${renderRuleValidation(rule, evaluation, index)}
+          </div>`;
+      }
+
+      function renderRuleDynamic(rule, evaluation) {
+        if (evaluation.valid) {
+          return `
+            <p class="regex-preview-english"><strong>In plain English:</strong> ${escapeHtml(evaluation.summary)}</p>
+            ${renderRegexExampleRows(evaluation.examples)}`;
+        }
+        if (rule.kind === 'custom') return '';
+        return `<p class="regex-preview-error"><strong>This rule needs attention.</strong> ${escapeHtml(evaluation.error)}</p>`;
+      }
+
+      function renderRegexRuleCard(index, rule, evaluation) {
+        const title = ruleDisplayTitle(rule);
+        const isPreset = rule.kind === 'years' || rule.kind === 'email' || rule.kind === 'phone';
+        const invalid = !evaluation.valid;
+        const badgeLabel = invalid ? 'Needs attention' : (isPreset ? 'Preset' : 'Custom');
+        const badgeClass = invalid ? 'is-invalid' : (isPreset ? 'is-preset' : 'is-custom');
+        const removeLabel = `Remove ${title}`;
+        const switchButton = (rule.kind === 'email' || rule.kind === 'phone')
+          ? `<button type="button" class="btn btn-switch-custom" data-switch-custom-index="${index}" aria-label="Switch ${escapeHtml(title)} to a Custom rule form">Switch to Custom rule</button>`
+          : '';
+        return `
+          <article class="regex-preview-item regex-rule-card${invalid ? ' is-invalid' : ''}" data-rule-index="${index}" data-rule-kind="${rule.kind}"${invalid ? ' data-rule-invalid="true"' : ''}>
+            <div class="regex-rule-head">
+              <div class="regex-rule-title-wrap">
+                <h3 class="regex-rule-title">${escapeHtml(title)}</h3>
+                <span class="regex-rule-badge ${badgeClass}">${badgeLabel}</span>
+              </div>
+              <div class="rule-card-actions">
+                ${switchButton}
+                <button type="button" class="btn btn-remove-rule" data-remove-regex-index="${index}" aria-label="${escapeHtml(removeLabel)}">Remove</button>
+              </div>
+            </div>
+            ${renderRuleControls(rule, index, evaluation)}
+            <div class="rule-dynamic" data-rule-dynamic="${index}">
+              ${renderRuleDynamic(rule, evaluation)}
+            </div>
+          </article>`;
+      }
+
+      function evaluateRegexRule(rule, flags) {
+        const pattern = ruleRawPattern(rule).trim();
+        const result = {
+          pattern,
+          valid: false,
+          error: '',
+          summary: '',
+          examples: { matches: [], nonMatches: [] }
+        };
+        if (!pattern) {
+          result.error = 'Enter a regular expression for this rule.';
+          return result;
+        }
+        let regex;
+        try {
+          regex = new RegExp(pattern, flags);
+        } catch (error) {
+          result.error = describeRegexError(error);
+          return result;
+        }
+        result.valid = true;
+        let details = null;
+        let summary = 'This rule is valid, but a plain-English summary isn’t available for this pattern yet.';
+        try {
+          details = explainRegexPattern(pattern);
+          summary = rule.kind === 'years' ? buildYearsSummary(rule.years || createYearsDefaults()) : details.summary;
+        } catch (_) {
+          if (rule.kind === 'years') summary = buildYearsSummary(rule.years || createYearsDefaults());
+        }
+        result.summary = summary;
+        try {
+          result.examples = buildRegexExamples(pattern, regex, details ? details.sample : '', rule.kind);
+        } catch (_) {
+          // Keep empty example lists if example generation fails.
+        }
+        return result;
+      }
+
+      function computeRegexState() {
+        const input = criteriaInputs.regex_patterns;
+        const caseSensitive = $('caseSensitive').checked;
+        const flags = caseSensitive ? '' : 'i';
+        const evaluations = regexRules.map((rule) => evaluateRegexRule(rule, flags));
+        const state = { total: regexRules.length, hasInvalid: false, invalidCount: 0, errors: [], evaluations };
+        evaluations.forEach((evaluation, index) => {
+          if (!evaluation.valid) {
+            state.hasInvalid = true;
+            state.invalidCount += 1;
+            state.errors.push({ lineNumber: index + 1, reason: evaluation.error });
+          }
+        });
+        if (input) input.classList.toggle('is-invalid', state.hasInvalid);
+        return state;
+      }
+
+      function renderRegexPreview() {
+        const body = $('regexPreviewBody');
+        const badge = $('regexModeBadge');
+        const caseSensitive = $('caseSensitive').checked;
+        if (badge) badge.textContent = caseSensitive ? 'Case-sensitive' : 'Case-insensitive';
+        const state = computeRegexState();
+        if (!body) return state;
+        if (regexRules.length === 0) {
+          body.innerHTML = EMPTY_REGEX_RULES_HTML;
+          return state;
+        }
+        body.innerHTML = regexRules.map((rule, index) =>
+          renderRegexRuleCard(index, rule, state.evaluations[index])
+        ).join('');
+        return state;
+      }
+
+      function updateRuleCardDom(index) {
+        const rule = regexRules[index];
+        const card = document.querySelector(`#regexPreviewBody .regex-rule-card[data-rule-index="${index}"]`);
+        if (!rule || !card) return null;
+        const caseSensitive = $('caseSensitive').checked;
+        const evaluation = evaluateRegexRule(rule, caseSensitive ? '' : 'i');
+        const title = ruleDisplayTitle(rule);
+        const invalid = !evaluation.valid;
+        const isPreset = rule.kind === 'years' || rule.kind === 'email' || rule.kind === 'phone';
+        const badge = card.querySelector('.regex-rule-badge');
+        if (badge) {
+          badge.className = `regex-rule-badge ${invalid ? 'is-invalid' : (isPreset ? 'is-preset' : 'is-custom')}`;
+          badge.textContent = invalid ? 'Needs attention' : (isPreset ? 'Preset' : 'Custom');
+        }
+        const titleElement = card.querySelector('.regex-rule-title');
+        if (titleElement) titleElement.textContent = title;
+        const removeButton = card.querySelector('[data-remove-regex-index]');
+        if (removeButton) removeButton.setAttribute('aria-label', `Remove ${title}`);
+        const switchButton = card.querySelector('[data-switch-custom-index]');
+        if (switchButton) switchButton.setAttribute('aria-label', `Switch ${title} to a Custom rule form`);
+        card.classList.toggle('is-invalid', invalid);
+        if (invalid) card.setAttribute('data-rule-invalid', 'true');
+        else card.removeAttribute('data-rule-invalid');
+        const rawInput = card.querySelector('[data-rule-field="customRaw"]');
+        if (rawInput) {
+          rawInput.classList.toggle('is-invalid', invalid);
+          rawInput.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+        }
+        const validation = card.querySelector('[data-rule-validation]');
+        if (validation) {
+          validation.className = `rule-validation ${evaluation.valid ? 'is-ok' : 'is-error'}`;
+          validation.textContent = evaluation.valid
+            ? 'Valid pattern — this rule is active.'
+            : `${evaluation.error} Fix the pattern above, or remove the rule.`;
+        }
+        const dynamic = card.querySelector(`[data-rule-dynamic="${index}"]`);
+        if (dynamic) dynamic.innerHTML = renderRuleDynamic(rule, evaluation);
+        return evaluation;
+      }
+
+      function updateRuleCardAfterEdit(index) {
+        writeRulesToTextarea();
+        hideFeedback($('criteriaFeedback'));
+        updateRuleCardDom(index);
+        const state = computeRegexState();
+        updateAdvancedRegexStatus(state);
+      }
+
+      function handleRegexRuleFieldEvent(event) {
+        const target = event.target;
+        if (!target || !target.dataset || !target.dataset.ruleField) return;
+        const card = target.closest('.regex-rule-card');
+        if (!card) return;
+        const index = Number(card.dataset.ruleIndex);
+        const rule = regexRules[index];
+        if (!rule) return;
+        const field = target.dataset.ruleField;
+        if (field === 'label') {
+          if (rule.kind === 'years') return;
+          rule.label = target.value;
+        } else if (field === 'minYears') {
+          if (rule.kind !== 'years') return;
+          rule.years.minYears = target.value;
+        } else if (field === 'allowPlus' || field === 'requireOf') {
+          if (rule.kind !== 'years') return;
+          rule.years[field] = Boolean(target.checked);
+        } else if (field === 'wholeWord') {
+          if (rule.kind === 'years') rule.years.wholeWord = Boolean(target.checked);
+          else if (rule.kind === 'email' || rule.kind === 'phone') rule.wholeWord = Boolean(target.checked);
+          else return;
+        } else if (field === 'customRaw') {
+          if (rule.kind !== 'custom') return;
+          rule.customRaw = target.value;
+        } else {
+          return;
+        }
+        updateRuleCardAfterEdit(index);
+      }
+
+      function updateAdvancedRegexStatus(state) {
+        const status = $('advancedRegexStatus');
+        const toggleState = $('advancedRegexToggleState');
+        if (!status) return;
+        if (state.total === 0) {
+          status.className = 'advanced-status';
+          status.textContent = 'No raw lines yet. Add a preset or custom rule above or type one pattern per line.';
+          if (toggleState) {
+            toggleState.className = 'advanced-toggle-state';
+            toggleState.textContent = 'No raw lines';
+          }
+          return;
+        }
+        if (state.hasInvalid) {
+          const first = state.errors[0];
+          const extra = state.invalidCount > 1
+            ? ` (${state.invalidCount} invalid lines total)`
+            : '';
+          status.className = 'advanced-status is-error';
+          status.textContent = `Line ${first.lineNumber}: ${first.reason}${extra} Fix invalid lines before saving.`;
+          if (toggleState) {
+            toggleState.className = 'advanced-toggle-state is-error';
+            toggleState.textContent = `${state.invalidCount} invalid`;
+          }
+          return;
+        }
+        status.className = 'advanced-status is-ok';
+        status.textContent = `${state.total} raw ${state.total === 1 ? 'line is' : 'lines are'} valid and synced to the rule cards above.`;
+        if (toggleState) {
+          toggleState.className = 'advanced-toggle-state';
+          toggleState.textContent = `${state.total} ${state.total === 1 ? 'line' : 'lines'}`;
+        }
+      }
+
+      function refreshRegexUI() {
+        const state = renderRegexPreview();
+        updateAdvancedRegexStatus(state);
+        return state;
+      }
+
+      function setAdvancedRegexOpen(open, focusTextarea) {
+        const panel = $('advancedRegexPanel');
+        const toggle = $('advancedRegexToggle');
+        const input = criteriaInputs.regex_patterns;
+        if (!panel || !toggle) return;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) refreshRegexUI();
+        if (open && focusTextarea && input) input.focus();
+      }
+
+      function validateAndSyncRawRegex() {
+        const input = criteriaInputs.regex_patterns;
+        const status = $('advancedRegexStatus');
+        const hasEmptyRule = regexRules.some((rule) => !ruleRawPattern(rule).trim());
+        if (input && !hasEmptyRule) {
+          const rawLines = linesToArray(input.value).join('\n');
+          const ruleLines = regexRules.map((rule) => ruleRawPattern(rule).trim()).filter(Boolean).join('\n');
+          if (rawLines !== ruleLines) syncRulesFromRawTextarea();
+        }
+        const state = refreshRegexUI();
+        if (state.hasInvalid || state.total === 0) {
+          if (input) input.focus();
+          return;
+        }
+        if (status) {
+          status.className = 'advanced-status is-ok';
+          void status.offsetWidth;
+          status.className = 'advanced-status is-ok is-flash';
+          status.textContent = `Validated and synced: ${state.total} raw ${state.total === 1 ? 'line now matches' : 'lines now match'} the rule cards above.`;
+        }
+      }
+
+      function highlightRegexRuleCard(index, scroll) {
+        const card = document.querySelector(`#regexPreviewBody .regex-rule-card[data-rule-index="${index}"]`);
+        if (!card) return null;
+        card.classList.remove('is-highlighted');
+        void card.offsetWidth;
+        card.classList.add('is-highlighted');
+        if (scroll && card.scrollIntoView) {
+          card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        return card;
+      }
+
+      function addRegexPreset(key) {
+        const metaTitle = REGEX_RULE_TITLES[key];
+        const input = criteriaInputs.regex_patterns;
+        const feedback = $('criteriaFeedback');
+        if (!metaTitle || !input || !['years', 'email', 'phone'].includes(key)) return;
+        const existingIndex = regexRules.findIndex((rule) => rule.kind === key);
+        if (existingIndex >= 0) {
+          showFeedback(feedback, `${metaTitle} is already in your rule list.`, 'info');
+          highlightRegexRuleCard(existingIndex, true);
+          return;
+        }
+        regexRules.push(createDefaultRule(key));
+        writeRulesToTextarea();
+        hideFeedback(feedback);
+        refreshRegexUI();
+        highlightRegexRuleCard(regexRules.length - 1, true);
+      }
+
+      function addCustomRule() {
+        const input = criteriaInputs.regex_patterns;
+        if (!input) return;
+        regexRules.push(createDefaultRule('custom'));
+        writeRulesToTextarea();
+        hideFeedback($('criteriaFeedback'));
+        refreshRegexUI();
+        const card = highlightRegexRuleCard(regexRules.length - 1, true);
+        if (card) {
+          const rawInput = card.querySelector('[data-rule-field="customRaw"]');
+          if (rawInput) {
+            rawInput.focus();
+            if (rawInput.select) rawInput.select();
+          }
+        }
+      }
+
+      function switchRuleToCustom(index) {
+        const rule = regexRules[index];
+        if (!rule || (rule.kind !== 'email' && rule.kind !== 'phone')) return;
+        const currentPattern = ruleRawPattern(rule);
+        const currentTitle = ruleDisplayTitle(rule);
+        rule.kind = 'custom';
+        rule.label = currentTitle;
+        rule.customRaw = currentPattern;
+        rule.wholeWord = false;
+        writeRulesToTextarea();
+        hideFeedback($('criteriaFeedback'));
+        refreshRegexUI();
+        const card = highlightRegexRuleCard(index, true);
+        if (card) {
+          const rawInput = card.querySelector('[data-rule-field="customRaw"]');
+          if (rawInput) rawInput.focus();
+        }
+      }
+
+      function removeRegexRule(index) {
+        if (!Number.isInteger(index) || index < 0 || index >= regexRules.length) return;
+        regexRules.splice(index, 1);
+        writeRulesToTextarea();
+        hideFeedback($('criteriaFeedback'));
+        refreshRegexUI();
+        const remaining = document.querySelectorAll('#regexPreviewBody [data-remove-regex-index]');
+        if (remaining.length > 0) {
+          const next = remaining[Math.min(index, remaining.length - 1)];
+          if (next) next.focus();
+        } else {
+          const addButton = document.querySelector('[data-regex-preset], [data-regex-custom]');
+          if (addButton) addButton.focus();
+        }
+      }
+
+      function populateCriteria(data) {
+        $('caseSensitive').checked = Boolean(data && data.case_sensitive);
+        Object.keys(criteriaInputs).forEach((key) => {
+          const input = criteriaInputs[key];
+          input.value = arrayToLines(data ? data[key] : []);
+          input.classList.remove('is-invalid');
+        });
+        syncRulesFromRawTextarea();
+        refreshRegexUI();
+      }
+
+      async function loadCriteria(showSuccess) {
+        const button = $('reloadCriteriaBtn');
+        const feedback = $('criteriaFeedback');
+        hideFeedback(feedback);
+        button.disabled = true;
+        try {
+          const response = await apiFetch(API.criteria, { cache: 'no-store' });
+          const data = await response.json();
+          populateCriteria(data);
+          if (showSuccess) {
+            showFeedback(feedback, 'Criteria reloaded from criteria.json.', 'info');
+          }
+        } catch (error) {
+          showFeedback(feedback, `Could not load criteria: ${error.message}`, 'error');
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function readCriteriaForm() {
+        const payload = { case_sensitive: $('caseSensitive').checked };
+        Object.keys(criteriaInputs).forEach((key) => {
+          payload[key] = linesToArray(criteriaInputs[key].value);
+        });
+        return payload;
+      }
+
+      function validateCriteriaForm(payload) {
+        const errors = [];
+        const flags = payload.case_sensitive ? '' : 'i';
+        regexRules.forEach((rule, index) => {
+          const pattern = ruleRawPattern(rule).trim();
+          if (!pattern) {
+            errors.push(`Regex line ${index + 1}: Enter a regular expression or remove this rule.`);
+            return;
+          }
+          try {
+            new RegExp(pattern, flags);
+          } catch (error) {
+            errors.push(`Regex line ${index + 1} (${pattern}): ${describeRegexError(error)}`);
+          }
+        });
+        return errors;
+      }
+
+      async function saveCriteria(event) {
+        event.preventDefault();
+        const feedback = $('criteriaFeedback');
+        const regexInput = $('regexPatterns');
+        const button = $('saveCriteriaBtn');
+        hideFeedback(feedback);
+        regexInput.classList.remove('is-invalid');
+
+        const payload = readCriteriaForm();
+        const clientErrors = validateCriteriaForm(payload);
+        if (clientErrors.length > 0) {
+          refreshRegexUI();
+          const invalidCard = document.querySelector('#regexPreviewBody .regex-rule-card.is-invalid');
+          const cardInput = invalidCard ? invalidCard.querySelector('[data-rule-field="customRaw"]') : null;
+          if (cardInput) {
+            cardInput.focus();
+            if (invalidCard.scrollIntoView) invalidCard.scrollIntoView({ block: 'nearest' });
+          } else {
+            regexInput.focus();
+          }
+          showFeedback(
+            feedback,
+            `Please fix the following before saving: ${clientErrors.join('; ')}`,
+            'error'
+          );
+          return;
+        }
+
+        const originalLabel = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Saving…';
+        try {
+          const response = await apiFetch(API.criteria, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const saved = await response.json();
+          populateCriteria(saved);
+          showFeedback(feedback, 'Criteria saved to criteria.json.', 'success');
+        } catch (error) {
+          const message = error.message || 'Unknown error';
+          if (message.toLowerCase().includes('regex')) {
+            setAdvancedRegexOpen(true, false);
+            regexInput.classList.add('is-invalid');
+            regexInput.focus();
+          }
+          showFeedback(feedback, `Could not save criteria: ${message}`, 'error');
+        } finally {
+          button.disabled = false;
+          button.textContent = originalLabel;
+        }
+      }
+
+      // --- CV upload and list ----------------------------------------------
+
+      const dropzone = $('dropzone');
+      const fileInput = $('fileInput');
+
+      function addPendingFiles(fileList) {
+        const incoming = Array.from(fileList || []);
+        const rejected = [];
+        incoming.forEach((file) => {
+          const dotIndex = file.name.lastIndexOf('.');
+          const extension = dotIndex >= 0 ? file.name.slice(dotIndex).toLowerCase() : '';
+          if (!ALLOWED_EXTENSIONS.includes(extension)) {
+            rejected.push(file.name);
+            return;
+          }
+          const key = `${file.name}:${file.size}:${file.lastModified}`;
+          const alreadySelected = pendingFiles.some(
+            (item) => `${item.name}:${item.size}:${item.lastModified}` === key
+          );
+          if (!alreadySelected) pendingFiles.push(file);
+        });
+        renderPendingFiles();
+        const feedback = $('uploadFeedback');
+        if (rejected.length > 0) {
+          showFeedback(
+            feedback,
+            `Not added (unsupported type): ${rejected.join(', ')}. Allowed: .pdf, .docx, .txt, .md.`,
+            'warning'
+          );
+        } else {
+          hideFeedback(feedback);
+        }
+      }
+
+      function renderPendingFiles() {
+        const container = $('selectedFiles');
+        const uploadButton = $('uploadBtn');
+        const clearButton = $('clearSelectedBtn');
+
+        if (pendingFiles.length === 0) {
+          container.innerHTML = '';
+          uploadButton.disabled = true;
+          uploadButton.textContent = 'Upload files';
+          clearButton.hidden = true;
+          return;
+        }
+
+        container.innerHTML = pendingFiles
+          .map((file, index) => `
+            <span class="file-chip">
+              <span class="file-chip-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
+              <span class="file-chip-size">${escapeHtml(formatBytes(file.size))}</span>
+              <button type="button" class="chip-remove" data-index="${index}" aria-label="Remove ${escapeHtml(file.name)}">×</button>
+            </span>`)
+          .join('');
+        uploadButton.disabled = false;
+        uploadButton.textContent = `Upload ${pendingFiles.length} file${pendingFiles.length === 1 ? '' : 's'}`;
+        clearButton.hidden = false;
+      }
+
+      async function uploadPendingFiles() {
+        if (pendingFiles.length === 0) return;
+        const button = $('uploadBtn');
+        const feedback = $('uploadFeedback');
+        const formData = new FormData();
+        pendingFiles.forEach((file) => formData.append('files', file, file.name));
+
+        hideFeedback(feedback);
+        button.disabled = true;
+        button.textContent = 'Uploading…';
+        try {
+          const response = await apiFetch(API.upload, { method: 'POST', body: formData });
+          const data = await response.json();
+          const uploadedNames = asList(data.uploaded).map((item) =>
+            item && item.filename ? item.filename : String(item)
+          );
+          pendingFiles = [];
+          renderPendingFiles();
+          const count = data.count === undefined ? uploadedNames.length : data.count;
+          showFeedback(
+            feedback,
+            `Uploaded ${count} file${count === 1 ? '' : 's'}${uploadedNames.length ? ': ' + uploadedNames.join(', ') : ''}.`,
+            'success'
+          );
+          await loadCvList();
+        } catch (error) {
+          showFeedback(feedback, `Upload failed: ${error.message}`, 'error');
+        } finally {
+          renderPendingFiles();
+        }
+      }
+
+      async function loadCvList() {
+        const list = $('cvList');
+        const feedback = $('cvListFeedback');
+        const countBadge = $('cvCount');
+        hideFeedback(feedback);
+        try {
+          const response = await apiFetch(API.cvs, { cache: 'no-store' });
+          const data = await response.json();
+          const files = asList(data.files);
+          countBadge.textContent = String(data.count === undefined ? files.length : data.count);
+          if (files.length === 0) {
+            list.innerHTML = '<li class="empty-list">No CVs uploaded yet.</li>';
+            return;
+          }
+          list.innerHTML = files
+            .map((file) => {
+              const isObject = file !== null && typeof file === 'object';
+              const name = isObject ? (file.filename || file.name || '') : String(file);
+              const metaParts = [];
+              if (isObject && typeof file.size === 'number') metaParts.push(formatBytes(file.size));
+              if (isObject && file.modified_at) metaParts.push(formatDate(file.modified_at));
+              return `
+                <li class="cv-item">
+                  <span class="cv-file-icon" aria-hidden="true">CV</span>
+                  <span class="cv-item-main">
+                    <span class="cv-item-name">${escapeHtml(name)}</span>
+                    <span class="cv-item-meta">${escapeHtml(metaParts.join(' · '))}</span>
+                  </span>
+                </li>`;
+            })
+            .join('');
+        } catch (error) {
+          countBadge.textContent = '0';
+          list.innerHTML = '';
+          showFeedback(feedback, `Could not load uploaded files: ${error.message}`, 'error');
+        }
+      }
+
+      // --- Results filtering, sorting, rendering ---------------------------
+
+      function compareText(a, b) {
+        return String(a === null || a === undefined ? '' : a).localeCompare(
+          String(b === null || b === undefined ? '' : b),
+          undefined,
+          { numeric: true, sensitivity: 'base' }
+        );
+      }
+
+      function compareValues(a, b) {
+        if (Array.isArray(a) || Array.isArray(b)) {
+          return compareText(asList(a).join(' | '), asList(b).join(' | '));
+        }
+        if (typeof a === 'number' && typeof b === 'number') return a - b;
+        if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b);
+        return compareText(a, b);
+      }
+
+      function defaultCompare(a, b) {
+        const passedDiff = Number(Boolean(b.passed_filters)) - Number(Boolean(a.passed_filters));
+        if (passedDiff !== 0) return passedDiff;
+        const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+        if (scoreDiff !== 0) return scoreDiff;
+        return compareText(a.file, b.file);
+      }
+
+      function compareResults(a, b) {
+        if (sortKey) {
+          let primary;
+          if (sortKey === 'file') {
+            primary = compareText(displayFileName(a.file), displayFileName(b.file));
+            if (primary === 0) primary = compareText(a.file, b.file);
+          } else {
+            primary = compareValues(a[sortKey], b[sortKey]);
+          }
+          if (primary !== 0) return sortDir === 'asc' ? primary : -primary;
+        }
+        return defaultCompare(a, b);
+      }
+
+      function resultSearchText(result) {
+        const parts = [
+          result.file,
+          displayFileName(result.file),
+          result.passed_filters ? 'passed true' : 'failed false',
+          result.score,
+          result.extracted_chars
+        ];
+        LIST_FIELDS.forEach((field) => {
+          parts.push(asList(result[field]).join(' '));
+        });
+        return parts.join(' ').toLowerCase();
+      }
+
+      function getVisibleResults() {
+        const passedOnly = $('passedOnly').checked;
+        const minScoreText = $('minScore').value.trim();
+        const minScore = minScoreText === '' ? null : Number(minScoreText);
+        const hasMinScore = minScore !== null && Number.isFinite(minScore);
+        const query = $('searchInput').value.trim().toLowerCase();
+
+        return results
+          .filter((result) => {
+            if (passedOnly && !result.passed_filters) return false;
+            if (hasMinScore && Number(result.score || 0) < minScore) return false;
+            if (query && !resultSearchText(result).includes(query)) return false;
+            return true;
+          })
+          .slice()
+          .sort(compareResults);
+      }
+
+      function chipList(items, chipClass) {
+        const list = asList(items);
+        if (list.length === 0) return '<span class="muted">—</span>';
+        return `<div class="chips">${list
+          .map((item) => `<span class="chip ${chipClass}" title="${escapeHtml(item)}">${escapeHtml(item)}</span>`)
+          .join('')}</div>`;
+      }
+
+      function renderRow(result) {
+        const passed = Boolean(result.passed_filters);
+        const score = result.score === undefined || result.score === null ? 0 : result.score;
+        const chars = result.extracted_chars === undefined || result.extracted_chars === null ? 0 : result.extracted_chars;
+        return `
+          <tr>
+            <td class="col-file"><span class="file-path" title="${escapeHtml(result.file)}">${escapeHtml(displayFileName(result.file))}</span></td>
+            <td><span class="status-pill ${passed ? 'is-pass' : 'is-fail'}">${passed ? 'Passed' : 'Failed'}</span></td>
+            <td class="col-number"><span class="score-pill ${passed ? 'is-pass' : ''}">${escapeHtml(score)}</span></td>
+            <td>${chipList(result.missing_required, 'chip-required')}</td>
+            <td>${chipList(result.excluded_hits, 'chip-excluded')}</td>
+            <td>${chipList(result.word_hits, 'chip-word')}</td>
+            <td>${chipList(result.sentence_hits, 'chip-sentence')}</td>
+            <td>${chipList(result.regex_hits, 'chip-regex')}</td>
+            <td>${chipList(result.warnings, 'chip-warning')}</td>
+            <td class="col-number">${escapeHtml(chars)}</td>
+          </tr>`;
+      }
+
+      function updateSortIndicators() {
+        document.querySelectorAll('#resultsTable th[data-key]').forEach((header) => {
+          const key = header.dataset.key;
+          const button = header.querySelector('.sort-btn');
+          const indicator = header.querySelector('.sort-indicator');
+          const active = key === sortKey;
+          header.setAttribute('aria-sort', active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+          if (indicator) indicator.textContent = active ? (sortDir === 'asc' ? '▲' : '▼') : '↕';
+          if (button) button.classList.toggle('is-active', active);
+        });
+      }
+
+      function updateResultsSummary() {
+        const summary = $('resultsSummary');
+        if (results.length === 0) {
+          summary.textContent = 'Run the parser to see ranked results.';
+          return;
+        }
+        const passedCount = results.filter((result) => result.passed_filters).length;
+        const topScore = results.reduce((max, result) => Math.max(max, Number(result.score || 0)), 0);
+        summary.textContent = `${results.length} CV${results.length === 1 ? '' : 's'} parsed · ${passedCount} passed filter${passedCount === 1 ? '' : 's'} · top score ${topScore}`;
+      }
+
+      function renderResults() {
+        const tbody = $('resultsBody');
+        const visible = getVisibleResults();
+        $('visibleCount').textContent = results.length > 0 ? `Showing ${visible.length} of ${results.length}` : '';
+
+        if (results.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" class="empty-cell">No parsed results yet. Upload CVs and click <strong>Run Parser</strong>.</td></tr>';
+        } else if (visible.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" class="empty-cell">No CVs match the current filters. Try clearing or widening them.</td></tr>';
+        } else {
+          tbody.innerHTML = visible.map(renderRow).join('');
+        }
+
+        updateSortIndicators();
+        updateResultsSummary();
+      }
+
+      async function runParser() {
+        const button = $('runParserBtn');
+        const feedback = $('resultsFeedback');
+        const originalMarkup = button.innerHTML;
+        hideFeedback(feedback);
+        button.disabled = true;
+        button.textContent = 'Running parser…';
+        try {
+          const response = await apiFetch(API.parse, { method: 'POST' });
+          const data = await response.json();
+          results = asList(data.results);
+          renderResults();
+          const count = data.count === undefined ? results.length : data.count;
+          showFeedback(
+            feedback,
+            `Parsed ${count} CV${count === 1 ? '' : 's'}. Reports updated — download JSON or CSV above.`,
+            'success'
+          );
+        } catch (error) {
+          showFeedback(feedback, `Parsing failed: ${error.message}`, 'error');
+        } finally {
+          button.disabled = false;
+          button.innerHTML = originalMarkup;
+        }
+      }
+
+      async function downloadReport(format, url, button) {
+        if (button.classList.contains('is-busy')) return;
+        const feedback = $('resultsFeedback');
+        const originalLabel = button.textContent;
+        hideFeedback(feedback);
+        button.classList.add('is-busy');
+        button.setAttribute('aria-disabled', 'true');
+        button.textContent = 'Preparing…';
+        try {
+          const response = await apiFetch(url, { cache: 'no-store' });
+          const blob = await response.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = `report.${format}`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          showFeedback(feedback, `report.${format} downloaded.`, 'success');
+        } catch (error) {
+          showFeedback(feedback, `Download failed: ${error.message}`, 'error');
+        } finally {
+          button.classList.remove('is-busy');
+          button.removeAttribute('aria-disabled');
+          button.textContent = originalLabel;
+        }
+      }
+
+      // --- Event wiring and initialization ---------------------------------
+
+      function init() {
+        $('criteriaForm').addEventListener('submit', saveCriteria);
+        $('reloadCriteriaBtn').addEventListener('click', () => loadCriteria(true));
+        $('criteriaForm').addEventListener('input', (event) => {
+          const target = event.target;
+          const insideRuleCards = Boolean(target && target.closest && target.closest('#regexPreviewBody'));
+          if (target && target.classList && !insideRuleCards) target.classList.remove('is-invalid');
+          const feedback = $('criteriaFeedback');
+          if (!feedback.hidden) {
+            const isRawRegexEdit = target === criteriaInputs.regex_patterns;
+            if (insideRuleCards || isRawRegexEdit || feedback.classList.contains('feedback-error')) {
+              hideFeedback(feedback);
+            }
+          }
+          if (target === criteriaInputs.regex_patterns) {
+            syncRulesFromRawTextarea();
+            refreshRegexUI();
+          } else if (target === $('caseSensitive')) {
+            refreshRegexUI();
+          }
+        });
+        document.querySelectorAll('[data-regex-preset]').forEach((button) => {
+          button.addEventListener('click', () => addRegexPreset(button.dataset.regexPreset));
+        });
+        document.querySelectorAll('[data-regex-custom]').forEach((button) => {
+          button.addEventListener('click', addCustomRule);
+        });
+        $('advancedRegexToggle').addEventListener('click', () => {
+          setAdvancedRegexOpen($('advancedRegexPanel').hidden, false);
+        });
+        $('validateRawRegexBtn').addEventListener('click', validateAndSyncRawRegex);
+        $('regexPreviewBody').addEventListener('input', handleRegexRuleFieldEvent);
+        $('regexPreviewBody').addEventListener('change', (event) => {
+          const target = event.target;
+          if (target && target.type === 'checkbox' && target.dataset && target.dataset.ruleField) {
+            handleRegexRuleFieldEvent(event);
+          }
+        });
+        $('regexPreviewBody').addEventListener('click', (event) => {
+          const removeButton = event.target.closest('[data-remove-regex-index]');
+          if (removeButton) {
+            removeRegexRule(Number(removeButton.dataset.removeRegexIndex));
+            return;
+          }
+          const switchButton = event.target.closest('[data-switch-custom-index]');
+          if (switchButton) {
+            switchRuleToCustom(Number(switchButton.dataset.switchCustomIndex));
+          }
+        });
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            fileInput.click();
+          }
+        });
+        ['dragenter', 'dragover'].forEach((eventName) => {
+          dropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            dropzone.classList.add('is-dragover');
+          });
+        });
+        ['dragleave', 'drop'].forEach((eventName) => {
+          dropzone.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            dropzone.classList.remove('is-dragover');
+          });
+        });
+        dropzone.addEventListener('drop', (event) => {
+          const files = event.dataTransfer ? event.dataTransfer.files : null;
+          if (files && files.length > 0) addPendingFiles(files);
+        });
+        window.addEventListener('dragover', (event) => event.preventDefault());
+        window.addEventListener('drop', (event) => event.preventDefault());
+
+        fileInput.addEventListener('change', () => {
+          if (fileInput.files && fileInput.files.length > 0) addPendingFiles(fileInput.files);
+          fileInput.value = '';
+        });
+        $('selectedFiles').addEventListener('click', (event) => {
+          const button = event.target.closest('.chip-remove');
+          if (!button) return;
+          const index = Number(button.dataset.index);
+          if (Number.isInteger(index) && index >= 0 && index < pendingFiles.length) {
+            pendingFiles.splice(index, 1);
+            renderPendingFiles();
+          }
+        });
+        $('clearSelectedBtn').addEventListener('click', () => {
+          pendingFiles = [];
+          renderPendingFiles();
+          hideFeedback($('uploadFeedback'));
+        });
+        $('uploadBtn').addEventListener('click', uploadPendingFiles);
+        $('refreshCvsBtn').addEventListener('click', loadCvList);
+
+        $('runParserBtn').addEventListener('click', runParser);
+        $('downloadJson').addEventListener('click', (event) => {
+          event.preventDefault();
+          downloadReport('json', API.reportJson, event.currentTarget);
+        });
+        $('downloadCsv').addEventListener('click', (event) => {
+          event.preventDefault();
+          downloadReport('csv', API.reportCsv, event.currentTarget);
+        });
+
+        $('passedOnly').addEventListener('change', renderResults);
+        $('minScore').addEventListener('input', renderResults);
+        $('searchInput').addEventListener('input', renderResults);
+        $('clearFiltersBtn').addEventListener('click', () => {
+          $('passedOnly').checked = false;
+          $('minScore').value = '';
+          $('searchInput').value = '';
+          renderResults();
+        });
+
+        document.querySelectorAll('#resultsTable .sort-btn').forEach((button) => {
+          button.addEventListener('click', () => {
+            const key = button.dataset.key;
+            if (sortKey === key) {
+              sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              sortKey = key;
+              sortDir = COLUMN_DEFAULT_DIRECTION[key] || 'asc';
+            }
+            renderResults();
+          });
+        });
+
+        renderPendingFiles();
+        renderResults();
+        refreshRegexUI();
+        checkHealth();
+        window.setInterval(checkHealth, 30000);
+        loadCriteria(false);
+        loadCvList();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
