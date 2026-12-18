@@ -38,10 +38,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background:
-        radial-gradient(circle at 8% 0%, rgba(219, 234, 254, 0.9) 0, transparent 34rem),
-        radial-gradient(circle at 100% 12%, rgba(224, 231, 255, 0.65) 0, transparent 30rem),
-        var(--bg);
+      background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 15px;
@@ -84,7 +81,7 @@
       font-size: 0.82rem;
       font-weight: 800;
       letter-spacing: 0.06em;
-      box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.8);
+      box-shadow: var(--shadow);
     }
 
     .eyebrow {
@@ -118,7 +115,7 @@
       margin-top: 2px;
       padding: 7px 12px;
       border: 1px solid transparent;
-      border-radius: 999px;
+      border-radius: 8px;
       background: var(--surface);
       color: var(--text-soft);
       font-size: 0.8rem;
@@ -254,7 +251,7 @@
       background: var(--primary);
       border-color: var(--primary);
       color: #ffffff;
-      box-shadow: 0 8px 18px -12px rgba(29, 78, 216, 0.9);
+      box-shadow: var(--shadow);
     }
 
     .btn-primary:hover:not(:disabled),
@@ -391,7 +388,7 @@
     .regex-mode-badge {
       padding: 2px 8px;
       border: 1px solid #bfdbfe;
-      border-radius: 999px;
+      border-radius: 8px;
       background: var(--primary-soft);
       color: var(--primary);
       font-size: 0.68rem;
@@ -518,7 +515,7 @@
     .regex-rule-badge {
       padding: 1px 7px;
       border: 1px solid #bfdbfe;
-      border-radius: 999px;
+      border-radius: 8px;
       background: var(--primary-soft);
       color: var(--primary);
       font-size: 0.65rem;
@@ -830,7 +827,7 @@
       margin-left: auto;
       padding: 1px 8px;
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: 8px;
       background: #ffffff;
       color: var(--muted);
       font-size: 0.67rem;
@@ -946,7 +943,7 @@
 
     .weight {
       padding: 1px 7px;
-      border-radius: 999px;
+      border-radius: 8px;
       background: var(--primary-soft);
       color: var(--primary);
       font-size: 0.67rem;
@@ -1074,7 +1071,7 @@
       max-width: 100%;
       padding: 4px 5px 4px 10px;
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: 8px;
       background: var(--surface-soft);
       font-size: 0.79rem;
     }
@@ -1139,7 +1136,7 @@
       height: 20px;
       margin-left: 4px;
       padding: 0 6px;
-      border-radius: 999px;
+      border-radius: 8px;
       background: var(--primary-soft);
       color: var(--primary);
       font-size: 0.7rem;
@@ -1394,7 +1391,7 @@
       align-items: center;
       gap: 5px;
       padding: 3px 8px;
-      border-radius: 999px;
+      border-radius: 8px;
       font-size: 0.72rem;
       font-weight: 800;
       white-space: nowrap;
@@ -1537,7 +1534,7 @@
           <p class="subtitle">Match candidates against your criteria, inspect the evidence behind every score, and export a ranked shortlist.</p>
         </div>
       </div>
-      <button type="button" id="healthBadge" class="health-badge is-checking" title="API health: GET /api/health" aria-live="polite">
+      <button type="button" id="healthBadge" class="health-badge is-checking" title="API health" aria-live="polite">
         <span class="health-dot" aria-hidden="true"></span>
         <span id="healthText">Checking API…</span>
       </button>
@@ -1548,7 +1545,7 @@
         <div class="card-head">
           <div>
             <h2 id="criteriaTitle">Matching criteria</h2>
-            <p class="card-hint">Loaded from <code>criteria.json</code> via <code>GET /api/criteria</code>.</p>
+            <p class="card-hint">Criteria loaded.</p>
           </div>
           <div class="actions">
             <button type="button" id="reloadCriteriaBtn" class="btn btn-ghost">Reload</button>
@@ -1591,8 +1588,8 @@
               <div class="regex-preview" id="regexPreview" role="region" aria-labelledby="regexPreviewTitle">
                 <div class="regex-preview-head">
                   <div>
-                    <strong id="regexPreviewTitle">Human-readable preview</strong>
-                    <p class="field-hint">Adjust rules directly on the cards — generated raw regex, plain-English explanations, and examples update live.</p>
+                    <strong id="regexPreviewTitle">Preview</strong>
+                    <p class="field-hint">Rule previews update as you adjust.</p>
                   </div>
                   <span class="regex-mode-badge" id="regexModeBadge">Case-insensitive</span>
                 </div>
@@ -1615,7 +1612,7 @@
               <div id="advancedRegexPanel" class="advanced-regex-panel" hidden>
                 <label class="advanced-regex-label" for="regexPatterns">Raw regex lines (one per line)</label>
                 <textarea id="regexPatterns" rows="4" class="mono" spellcheck="false" placeholder="\b\d+\+?\s+years?\s+(of\s+)?experience\b" aria-describedby="advancedRegexHelp advancedRegexStatus"></textarea>
-                <p class="field-hint" id="advancedRegexHelp">Power-user view of the rules above. One pattern per line; card edits appear here immediately and raw edits sync live to the cards. Invalid lines are rejected before saving.</p>
+                <p class="field-hint" id="advancedRegexHelp">One pattern per line; edits sync to cards. Invalid lines are rejected before saving.</p>
                 <div class="advanced-regex-actions">
                   <button type="button" id="validateRawRegexBtn" class="btn btn-secondary btn-small">Validate &amp; sync</button>
                   <span id="advancedRegexStatus" class="advanced-status" role="status" aria-live="polite">No raw lines yet. Add a preset rule above or type one pattern per line.</span>
@@ -1863,12 +1860,12 @@
           const data = await response.json();
           if (!data || data.status !== 'ok') throw new Error('Unexpected health response');
           badge.className = 'health-badge is-online';
-          text.textContent = 'API online';
-          badge.title = 'API healthy — GET /api/health returned {"status":"ok"}';
+          text.textContent = 'Server online';
+          badge.title = 'Service healthy';
         } catch (error) {
           badge.className = 'health-badge is-offline';
-          text.textContent = 'API offline';
-          badge.title = `API health check failed: ${error.message}`;
+          text.textContent = 'Server offline';
+          badge.title = `Service check failed: ${error.message}`;
         }
       }
 
@@ -3368,7 +3365,7 @@
           const data = await response.json();
           populateCriteria(data);
           if (showSuccess) {
-            showFeedback(feedback, 'Criteria reloaded from criteria.json.', 'info');
+            showFeedback(feedback, 'Criteria reloaded.', 'info');
           }
         } catch (error) {
           showFeedback(feedback, `Could not load criteria: ${error.message}`, 'error');
@@ -3442,7 +3439,7 @@
           });
           const saved = await response.json();
           populateCriteria(saved);
-          showFeedback(feedback, 'Criteria saved to criteria.json.', 'success');
+          showFeedback(feedback, 'Criteria saved.', 'success');
         } catch (error) {
           const message = error.message || 'Unknown error';
           if (message.toLowerCase().includes('regex')) {
