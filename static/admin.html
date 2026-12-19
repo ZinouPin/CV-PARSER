@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Applications - CV Parser</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-soft: #475569;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 30px -18px rgba(15, 23, 42, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .page {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+
+    .head { margin-bottom: 22px; }
+    .head h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.02em; }
+    .head p { margin: 0; color: var(--text-soft); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+
+    .gate { max-width: 420px; }
+    .gate form { display: grid; gap: 12px; }
+    label { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
+
+    input[type="password"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 62px; font-weight: 400; }
+
+    input:focus-visible, textarea:focus-visible, button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.55; cursor: default; }
+
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover:not(:disabled) { background: #f1f5f9; }
+    button.accept { background: var(--success); }
+    button.accept:hover:not(:disabled) { background: #065f46; }
+    button.reject { background: var(--danger); }
+    button.reject:hover:not(:disabled) { background: #991b1b; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      background: #fff;
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-weight: 600;
+    }
+    .tab:hover:not(:disabled) { background: #f1f5f9; }
+    .tab.active { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary-hover); }
+    .tab .count { color: var(--muted); font-weight: 500; margin-left: 4px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .status {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 0.92rem;
+    }
+    .status.ok { background: var(--success-soft); color: var(--success); }
+
+    .app-card { display: grid; gap: 12px; }
+
+    .app-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .app-head h3 { margin: 0; font-size: 1.05rem; }
+    .app-meta { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; word-break: break-word; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.accepted { background: var(--success-soft); color: var(--success); }
+    .badge.rejected { background: var(--danger-soft); color: var(--danger); }
+
+    .score { color: var(--text-soft); font-size: 0.9rem; white-space: nowrap; }
+    .score strong { color: var(--text); }
+
+    .group h4 {
+      margin: 0 0 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .groups { display: grid; gap: 9px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      font-size: 0.82rem;
+    }
+    .chip.plain { background: #f1f5f9; color: var(--text-soft); }
+    .chip.warn { background: var(--danger-soft); color: var(--danger); }
+
+    .reasons { margin: 0; padding-left: 18px; color: var(--text-soft); font-size: 0.9rem; }
+    .reasons li { margin-bottom: 2px; }
+
+    .notes { display: grid; gap: 6px; }
+    .note-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .empty {
+      padding: 26px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .hint { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+
+    @media (max-width: 560px) {
+      .page { padding: 22px 14px 36px; }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="head">
+      <h1>Applications</h1>
+      <p>Review submissions and adjust the automatic decision.</p>
+    </header>
+
+    <section class="card gate" id="gate" aria-labelledby="gateTitle">
+      <h2 id="gateTitle">Admin access</h2>
+      <form id="tokenForm" novalidate>
+        <label for="tokenInput">Access token
+          <input type="password" id="tokenInput" autocomplete="current-password" required>
+        </label>
+        <button type="submit" id="gateBtn">Open panel</button>
+        <p id="gateStatus" class="status" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="Application status">
+          <button type="button" class="tab" data-status="all" role="tab">All<span class="count" id="countAll">0</span></button>
+          <button type="button" class="tab" data-status="accepted" role="tab">Accepted<span class="count" id="countAccepted">0</span></button>
+          <button type="button" class="tab" data-status="rejected" role="tab">Rejected<span class="count" id="countRejected">0</span></button>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" id="refreshBtn">Refresh</button>
+          <button type="button" class="secondary" id="exportBtn">Export CSV</button>
+          <button type="button" class="secondary" id="signOutBtn">Sign out</button>
+        </div>
+      </div>
+
+      <p id="panelStatus" class="status" role="status" aria-live="polite" hidden></p>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "cv_admin_token";
+      const gate = document.getElementById("gate");
+      const gateForm = document.getElementById("tokenForm");
+      const tokenInput = document.getElementById("tokenInput");
+      const gateBtn = document.getElementById("gateBtn");
+      const gateStatus = document.getElementById("gateStatus");
+      const panel = document.getElementById("panel");
+      const panelStatus = document.getElementById("panelStatus");
+      const list = document.getElementById("list");
+      const tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+      const countAll = document.getElementById("countAll");
+      const countAccepted = document.getElementById("countAccepted");
+      const countRejected = document.getElementById("countRejected");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const exportBtn = document.getElementById("exportBtn");
+      const signOutBtn = document.getElementById("signOutBtn");
+
+      let token = sessionStorage.getItem(STORAGE_KEY) || "";
+      let currentStatus = "all";
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function showGateError(message) {
+        gateStatus.textContent = message;
+        gateStatus.hidden = false;
+      }
+
+      function showPanelStatus(message, ok) {
+        panelStatus.textContent = message;
+        panelStatus.classList.toggle("ok", Boolean(ok));
+        panelStatus.hidden = false;
+      }
+
+      function clearPanelStatus() {
+        panelStatus.hidden = true;
+        panelStatus.textContent = "";
+      }
+
+      function openGate() {
+        token = "";
+        sessionStorage.removeItem(STORAGE_KEY);
+        panel.hidden = true;
+        gate.hidden = false;
+        list.textContent = "";
+        clearPanelStatus();
+        tokenInput.focus();
+      }
+
+      function openPanel() {
+        gate.hidden = true;
+        gateStatus.hidden = true;
+        panel.hidden = false;
+      }
+
+      function formatDate(value) {
+        if (!value) return "";
+        const date = new Date(value);
+        if (isNaN(date.getTime())) return value;
+        return date.toLocaleString();
+      }
+
+      async function adminFetch(path) {
+        const response = await fetch(path, {
+          headers: { "X-Admin-Token": token },
+          cache: "no-store"
+        });
+        if (response.status === 401 || response.status === 403) {
+          const err = new Error("unauthorized");
+          err.unauthorized = true;
+          throw err;
+        }
+        return response;
+      }
+
+      function chipGroup(title, items, style) {
+        if (!items || !items.length) return null;
+        const group = el("div", "group");
+        group.appendChild(el("h4", "", title));
+        const chips = el("div", "chips");
+        items.forEach(function (item) {
+          chips.appendChild(el("span", "chip " + (style || ""), String(item)));
+        });
+        group.appendChild(chips);
+        return group;
+      }
+
+      function renderCard(app) {
+        const card = el("article", "card app-card");
+        const head = el("div", "app-head");
+        const left = el("div");
+        left.appendChild(el("h3", "", app.name));
+        left.appendChild(el("p", "app-meta", app.email + " - " + (app.filename || "CV") + " - " + formatDate(app.created_at)));
+        head.appendChild(left);
+
+        const right = el("div");
+        right.style.display = "flex";
+        right.style.alignItems = "center";
+        right.style.gap = "10px";
+        right.style.flexWrap = "wrap";
+        const score = el("span", "score");
+        score.appendChild(el("strong", "", String(app.score)));
+        score.appendChild(document.createTextNode(" points"));
+        right.appendChild(score);
+        right.appendChild(el("span", "badge " + app.final_status, app.final_status === "accepted" ? "Accepted" : "Rejected"));
+        head.appendChild(right);
+        card.appendChild(head);
+
+        const matched = app.matched || {};
+        const groups = el("div", "groups");
+        [
+          chipGroup("Required skills matched", matched.required, ""),
+          chipGroup("Preferred skills matched", matched.preferred, ""),
+          chipGroup("Experience matched", matched.experience, "plain"),
+          chipGroup("Missing required skills", matched.missing, "warn"),
+          chipGroup("Excluded wording found", matched.excluded, "warn")
+        ].filter(Boolean).forEach(function (group) { groups.appendChild(group); });
+        if (groups.childNodes.length) card.appendChild(groups);
+
+        if (app.reasons && app.reasons.length) {
+          const ul = el("ul", "reasons");
+          app.reasons.forEach(function (reason) { ul.appendChild(el("li", "", reason)); });
+          card.appendChild(ul);
+        }
+
+        const notes = el("div", "notes");
+        const notesId = "notes-" + app.id;
+        const notesLabel = el("label", "", "Notes");
+        notesLabel.setAttribute("for", notesId);
+        const textarea = el("textarea");
+        textarea.id = notesId;
+        textarea.value = app.notes || "";
+        textarea.placeholder = "Add a reason or a reminder about this candidate.";
+        notesLabel.appendChild(textarea);
+        notes.appendChild(notesLabel);
+
+        const actions = el("div", "note-actions");
+        const acceptBtn = el("button", "accept", "Accept");
+        acceptBtn.type = "button";
+        acceptBtn.disabled = app.final_status === "accepted";
+        const rejectBtn = el("button", "reject", "Reject");
+        rejectBtn.type = "button";
+        rejectBtn.disabled = app.final_status === "rejected";
+        const saveBtn = el("button", "secondary", "Save notes");
+        saveBtn.type = "button";
+
+        function update(status, message) {
+          saveDecision(app.id, status, textarea.value.trim(), acceptBtn, rejectBtn, saveBtn, message);
+        }
+
+        acceptBtn.addEventListener("click", function () { update("accepted", "Marked as accepted."); });
+        rejectBtn.addEventListener("click", function () { update("rejected", "Marked as rejected."); });
+        saveBtn.addEventListener("click", function () { update(app.final_status, "Notes saved."); });
+
+        actions.appendChild(acceptBtn);
+        actions.appendChild(rejectBtn);
+        actions.appendChild(saveBtn);
+        notes.appendChild(actions);
+        card.appendChild(notes);
+
+        return card;
+      }
+
+      async function saveDecision(id, status, notes, acceptBtn, rejectBtn, saveBtn, message) {
+        acceptBtn.disabled = true;
+        rejectBtn.disabled = true;
+        saveBtn.disabled = true;
+        try {
+          const response = await fetch("/api/admin/applications/" + id, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Admin-Token": token
+            },
+            body: JSON.stringify({ final_status: status, notes: notes })
+          });
+          if (response.status === 401 || response.status === 403) {
+            openGate();
+            showGateError("Your session expired. Enter the token again.");
+            return;
+          }
+          let payload = {};
+          try { payload = await response.json(); } catch (err) { payload = {}; }
+          if (!response.ok) {
+            throw new Error(typeof payload.detail === "string" ? payload.detail : "The decision could not be saved.");
+          }
+          showPanelStatus(message || "Saved.", true);
+          await loadApplications();
+        } catch (err) {
+          showPanelStatus(err.message || "The decision could not be saved.", false);
+          acceptBtn.disabled = false;
+          rejectBtn.disabled = false;
+          saveBtn.disabled = false;
+        }
+      }
+
+      function setActiveTab() {
+        tabs.forEach(function (tab) {
+          const active = tab.dataset.status === currentStatus;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-selected", active ? "true" : "false");
+        });
+      }
+
+      function renderApplications(payload) {
+        const counts = payload.counts || {};
+        countAll.textContent = counts.all || 0;
+        countAccepted.textContent = counts.accepted || 0;
+        countRejected.textContent = counts.rejected || 0;
+        setActiveTab();
+
+        list.textContent = "";
+        const applications = payload.applications || [];
+        if (!applications.length) {
+          const text = currentStatus === "all"
+            ? "No applications yet."
+            : "No " + currentStatus + " applications.";
+          list.appendChild(el("p", "empty", text));
+          return;
+        }
+        applications.forEach(function (app) {
+          list.appendChild(renderCard(app));
+        });
+      }
+
+      async function loadApplications() {
+        try {
+          const response = await adminFetch("/api/admin/applications?status=" + encodeURIComponent(currentStatus));
+          if (!response.ok) throw new Error("Applications could not be loaded.");
+          const payload = await response.json();
+          renderApplications(payload);
+        } catch (err) {
+          if (err.unauthorized) {
+            openGate();
+            showGateError("That token was not accepted.");
+            return;
+          }
+          showPanelStatus(err.message || "Applications could not be loaded.", false);
+        }
+      }
+
+      gateForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        gateStatus.hidden = true;
+        const candidate = tokenInput.value.trim();
+        if (!candidate) {
+          showGateError("Enter the admin token.");
+          return;
+        }
+        token = candidate;
+        gateBtn.disabled = true;
+        gateBtn.textContent = "Checking...";
+        try {
+          const response = await fetch("/api/admin/applications?status=" + encodeURIComponent(currentStatus), {
+            headers: { "X-Admin-Token": token },
+            cache: "no-store"
+          });
+          if (response.status === 401 || response.status === 403) {
+            token = "";
+            showGateError("That token was not accepted.");
+            return;
+          }
+          if (!response.ok) {
+            token = "";
+            showGateError("The admin panel is not available right now.");
+            return;
+          }
+          sessionStorage.setItem(STORAGE_KEY, token);
+          tokenInput.value = "";
+          openPanel();
+          renderApplications(await response.json());
+        } catch (err) {
+          token = "";
+          showGateError("The server could not be reached.");
+        } finally {
+          gateBtn.disabled = false;
+          gateBtn.textContent = "Open panel";
+        }
+      });
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          currentStatus = tab.dataset.status;
+          clearPanelStatus();
+          setActiveTab();
+          loadApplications();
+        });
+      });
+
+      refreshBtn.addEventListener("click", function () {
+        clearPanelStatus();
+        loadApplications();
+      });
+
+      exportBtn.addEventListener("click", async function () {
+        clearPanelStatus();
+        exportBtn.disabled = true;
+        try {
+          const response = await adminFetch("/api/admin/export.csv");
+          if (!response.ok) throw new Error("The export could not be created.");
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "applications.csv";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+          showPanelStatus("Export downloaded.", true);
+        } catch (err) {
+          if (err.unauthorized) {
+            openGate();
+            showGateError("Your session expired. Enter the token again.");
+            return;
+          }
+          showPanelStatus(err.message || "The export could not be created.", false);
+        } finally {
+          exportBtn.disabled = false;
+        }
+      });
+
+      signOutBtn.addEventListener("click", function () {
+        openGate();
+      });
+
+      if (token) {
+        // Reuse the stored token for this browser tab.
+        (async function () {
+          try {
+            const response = await fetch("/api/admin/applications?status=" + encodeURIComponent(currentStatus), {
+              headers: { "X-Admin-Token": token },
+              cache: "no-store"
+            });
+            if (!response.ok) {
+              openGate();
+              showGateError("Enter the admin token to continue.");
+              return;
+            }
+            openPanel();
+            renderApplications(await response.json());
+          } catch (err) {
+            openGate();
+            showGateError("The server could not be reached.");
+          }
+        })();
+      } else {
+        gate.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>

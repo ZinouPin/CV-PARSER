@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apply - CV Parser</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-soft: #475569;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 30px -18px rgba(15, 23, 42, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .page {
+      width: min(760px, 100%);
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+
+    .head { margin-bottom: 22px; }
+    .head h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.02em; }
+    .head p { margin: 0; color: var(--text-soft); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+
+    .group { margin-bottom: 14px; }
+    .group:last-child { margin-bottom: 0; }
+    .group h3 {
+      margin: 0 0 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      font-size: 0.86rem;
+    }
+    .chip.plain { background: #f1f5f9; color: var(--text-soft); }
+    .chip.strong { background: #dbeafe; color: var(--primary-hover); font-weight: 600; }
+    .chip.warn { background: var(--danger-soft); color: var(--danger); }
+
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    form { display: grid; gap: 14px; }
+    label, .field { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
+
+    input[type="text"], input[type="email"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus-visible, .drop:focus-visible, button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .drop {
+      display: grid;
+      gap: 2px;
+      place-items: center;
+      padding: 26px 16px;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .drop strong { font-size: 0.98rem; }
+    .drop span { color: var(--primary); font-size: 0.9rem; }
+    .drop small { color: var(--muted); font-size: 0.82rem; font-weight: 400; }
+    .drop.dragging { border-color: var(--primary); background: var(--primary-soft); }
+    .drop.has-file { border-style: solid; border-color: #a7f3d0; background: var(--success-soft); }
+
+    .file-name { color: var(--text-soft); font-weight: 500; font-size: 0.88rem; min-height: 1.2em; }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 16px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.6; cursor: progress; }
+
+    .status {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 0.92rem;
+    }
+    .status.ok { background: var(--success-soft); color: var(--success); }
+
+    .receipt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    .receipt-top h2 { margin: 0; }
+    .receipt-status {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .receipt-status.accepted { background: var(--success-soft); color: var(--success); }
+    .receipt-status.rejected { background: var(--danger-soft); color: var(--danger); }
+    .receipt p { margin: 0 0 14px; color: var(--text-soft); }
+    .receipt ul { margin: 0 0 14px; padding-left: 18px; color: var(--text-soft); }
+    .receipt li { margin-bottom: 4px; }
+    .link-btn {
+      background: none;
+      color: var(--primary);
+      padding: 0;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .link-btn:hover:not(:disabled) { background: none; color: var(--primary-hover); }
+
+    @media (max-width: 520px) {
+      .page { padding: 22px 14px 36px; }
+      .card { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="head">
+      <h1>Apply</h1>
+      <p>Upload your CV and get an instant result.</p>
+    </header>
+
+    <section class="card" aria-labelledby="requirementsTitle">
+      <h2 id="requirementsTitle">What we look for</h2>
+      <div id="requirements">
+        <p class="muted">Loading requirements...</p>
+      </div>
+    </section>
+
+    <section class="card" id="formCard" aria-labelledby="detailsTitle">
+      <h2 id="detailsTitle">Your details</h2>
+      <form id="applyForm" novalidate>
+        <label for="name">Full name
+          <input type="text" id="name" name="candidate_name" autocomplete="name" required>
+        </label>
+        <label for="email">Email
+          <input type="email" id="email" name="email" autocomplete="email" required>
+        </label>
+
+        <div class="field">
+          <span class="field-label">CV file</span>
+          <div id="dropZone" class="drop" tabindex="0" role="button" aria-controls="cvInput">
+            <strong>Drag your CV here</strong>
+            <span>or click to choose a file</span>
+            <small>PDF, DOCX, TXT or MD, up to 10 MB</small>
+          </div>
+          <input type="file" id="cvInput" name="cv" accept=".pdf,.docx,.txt,.md" hidden>
+          <p id="fileName" class="file-name" aria-live="polite"></p>
+        </div>
+
+        <button type="submit" id="submitBtn">Submit application</button>
+        <p id="formStatus" class="status" role="status" aria-live="polite" hidden></p>
+      </form>
+    </section>
+
+    <section class="card receipt" id="receipt" hidden aria-live="polite">
+      <div class="receipt-top">
+        <h2 id="receiptTitle">Application received</h2>
+        <span id="receiptStatus" class="receipt-status"></span>
+      </div>
+      <p id="receiptSummary"></p>
+      <div id="receiptMatched"></div>
+      <ul id="receiptReasons"></ul>
+      <button type="button" class="link-btn" id="againBtn">Submit another CV</button>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById("applyForm");
+      const nameInput = document.getElementById("name");
+      const emailInput = document.getElementById("email");
+      const cvInput = document.getElementById("cvInput");
+      const dropZone = document.getElementById("dropZone");
+      const fileName = document.getElementById("fileName");
+      const submitBtn = document.getElementById("submitBtn");
+      const formStatus = document.getElementById("formStatus");
+      const requirements = document.getElementById("requirements");
+      const formCard = document.getElementById("formCard");
+      const receipt = document.getElementById("receipt");
+      const receiptStatus = document.getElementById("receiptStatus");
+      const receiptSummary = document.getElementById("receiptSummary");
+      const receiptMatched = document.getElementById("receiptMatched");
+      const receiptReasons = document.getElementById("receiptReasons");
+      const againBtn = document.getElementById("againBtn");
+
+      let selectedFile = null;
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function chipGroup(title, items, style) {
+        if (!items || !items.length) return null;
+        const group = el("div", "group");
+        group.appendChild(el("h3", "", title));
+        const chips = el("div", "chips");
+        items.forEach(function (item) {
+          chips.appendChild(el("span", "chip " + (style || ""), item));
+        });
+        group.appendChild(chips);
+        return group;
+      }
+
+      function renderRequirements(job) {
+        requirements.textContent = "";
+        const parts = [
+          chipGroup("Required", job.required, "strong"),
+          chipGroup("Preferred", job.preferred, ""),
+          chipGroup("Experience we value", job.experience, "plain"),
+          chipGroup("Not a fit if the CV mentions", job.excluded, "warn")
+        ].filter(Boolean);
+        parts.forEach(function (part) { requirements.appendChild(part); });
+        if (job.minimum_score) {
+          requirements.appendChild(
+            el("p", "muted", "A typical strong CV scores " + job.minimum_score + " points or more.")
+          );
+        }
+        if (!parts.length) {
+          requirements.appendChild(el("p", "muted", "No requirements listed."));
+        }
+      }
+
+      function renderMatched(matched) {
+        receiptMatched.textContent = "";
+        const parts = [
+          chipGroup("Matched required skills", matched.required, "strong"),
+          chipGroup("Preferred skills found", matched.preferred, ""),
+          chipGroup("Experience found", matched.experience, "plain"),
+          chipGroup("Missing required skills", matched.missing, "warn"),
+          chipGroup("Excluded wording found", matched.excluded, "warn")
+        ].filter(Boolean);
+        parts.forEach(function (part) { receiptMatched.appendChild(part); });
+      }
+
+      function setFile(file) {
+        if (!file) return;
+        const allowed = [".pdf", ".docx", ".txt", ".md"];
+        const lower = file.name.toLowerCase();
+        const ok = allowed.some(function (ext) { return lower.endsWith(ext); });
+        if (!ok) {
+          selectedFile = null;
+          fileName.textContent = "";
+          dropZone.classList.remove("has-file");
+          showStatus("Upload a PDF, DOCX, TXT or MD file.");
+          return;
+        }
+        selectedFile = file;
+        fileName.textContent = file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB)";
+        dropZone.classList.add("has-file");
+        hideStatus();
+      }
+
+      function showStatus(message, ok) {
+        formStatus.textContent = message;
+        formStatus.classList.toggle("ok", Boolean(ok));
+        formStatus.hidden = false;
+      }
+
+      function hideStatus() {
+        formStatus.hidden = true;
+        formStatus.textContent = "";
+      }
+
+      dropZone.addEventListener("click", function () { cvInput.click(); });
+      dropZone.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          cvInput.click();
+        }
+      });
+      cvInput.addEventListener("change", function () {
+        setFile(cvInput.files && cvInput.files[0]);
+      });
+      ["dragenter", "dragover"].forEach(function (name) {
+        dropZone.addEventListener(name, function (event) {
+          event.preventDefault();
+          dropZone.classList.add("dragging");
+        });
+      });
+      ["dragleave", "dragend"].forEach(function (name) {
+        dropZone.addEventListener(name, function () { dropZone.classList.remove("dragging"); });
+      });
+      dropZone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
+        const files = event.dataTransfer && event.dataTransfer.files;
+        setFile(files && files[0]);
+      });
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        hideStatus();
+
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        if (!name) { showStatus("Enter your name."); nameInput.focus(); return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          showStatus("Enter a valid email address.");
+          emailInput.focus();
+          return;
+        }
+        if (!selectedFile) { showStatus("Choose a CV file to upload."); return; }
+
+        const data = new FormData();
+        data.append("candidate_name", name);
+        data.append("email", email);
+        data.append("cv", selectedFile);
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Submitting...";
+        try {
+          const response = await fetch("/api/apply", { method: "POST", body: data });
+          let payload = {};
+          try { payload = await response.json(); } catch (err) { payload = {}; }
+          if (!response.ok) {
+            showStatus(typeof payload.detail === "string" ? payload.detail : "The application could not be submitted. Try again.");
+            return;
+          }
+          showReceipt(payload);
+        } catch (err) {
+          showStatus("The server could not be reached. Try again.");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Submit application";
+        }
+      });
+
+      function showReceipt(data) {
+        const accepted = data.status === "accepted";
+        receiptStatus.textContent = accepted ? "Accepted" : "Rejected";
+        receiptStatus.className = "receipt-status " + (accepted ? "accepted" : "rejected");
+        receiptSummary.textContent = accepted
+          ? "Your CV matches what we look for. Score: " + data.score + ". We will be in touch."
+          : "Your CV does not match this role yet. Score: " + data.score + ".";
+        renderMatched(data.matched || {});
+        receiptReasons.textContent = "";
+        (data.reasons || []).forEach(function (reason) {
+          receiptReasons.appendChild(el("li", "", reason));
+        });
+        formCard.hidden = true;
+        receipt.hidden = false;
+        receipt.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      againBtn.addEventListener("click", function () {
+        form.reset();
+        selectedFile = null;
+        fileName.textContent = "";
+        dropZone.classList.remove("has-file");
+        hideStatus();
+        receipt.hidden = true;
+        formCard.hidden = false;
+        nameInput.focus();
+      });
+
+      fetch("/api/job")
+        .then(function (response) {
+          if (!response.ok) throw new Error("load failed");
+          return response.json();
+        })
+        .then(renderRequirements)
+        .catch(function () {
+          requirements.textContent = "";
+          requirements.appendChild(el("p", "muted", "Requirements could not be loaded. You can still submit your CV."));
+        });
+    })();
+  </script>
+</body>
+</html>

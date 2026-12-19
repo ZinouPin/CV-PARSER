@@ -1,18 +1,31 @@
-# main.py
+"""Single entry point that serves the existing API, the apply flow and the admin panel."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.routing import APIRoute
+from fastapi.staticfiles import StaticFiles
 
-from apply_routes import app as apply_app
 from api import app as api_app
+from apply_routes import app as apply_app
 
-application = FastAPI()
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
 
-# Mount the original API under /api/v1 so that /api/criteria etc. are
-# accessible at /api/v1/criteria, /api/v1/health, while still keeping the
-# original routes available at their plain paths if needed.
-application.mount("/api/v1", api_app)
+application = FastAPI(title="CV Parser")
 
-# Mount the apply / admin app at the root so that the frontend can fetch
-# /apply, /admin, and /api/apply (the latter because apply_routes defines
-# its paths without a leading prefix, and the mount at “/” keeps them at
-# the same level).
-application.mount("/", apply_app)
+
+def _add_routes(source: FastAPI) -> None:
+    """Copy plain API routes from a sub-app, keeping their original paths."""
+    for route in source.router.routes:
+        if isinstance(route, APIRoute):
+            application.router.routes.append(route)
+
+
+_add_routes(api_app)
+_add_routes(apply_app)
+
+# Static files stay last so they never shadow the API routes above.
+application.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

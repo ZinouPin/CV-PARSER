@@ -1,231 +1,338 @@
-# apply_routes.py
-import json, os, uuid, pathlib
+"""Candidate application and admin review endpoints."""
+
+from __future__ import annotations
+
+import csv
+import hmac
+import io
+import json
+import os
+import re
+import uuid
 from datetime import datetime, timezone
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request, BackgroundResponse
-from fastapi.responses import JSONResponse, FileResponse
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-import sqlite3
+from pathlib import Path
 
-from db import init_db, get_conn
-from extractor import extract_text
-from matcher import score_cv
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
 
-PROJECT_ROOT = pathlib.Path(__file__).parent.parent
-CRITERIA_PATH = PROJECT_ROOT / "criteria.json"
-UPLOAD_DIR = PROJECT_ROOT / "cvs"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+from db import get_conn, init_db
+from extractor import SUPPORTED_EXTENSIONS, extract_with_status
+from matcher import evaluate_cv
 
-ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+CRITERIA_PATH = BASE_DIR / "criteria.json"
+UPLOAD_DIR = BASE_DIR / "cvs"
 
-if not ADMIN_TOKEN:
-    raise RuntimeError("ADMIN_TOKEN environment variable must be set.")
+DEFAULT_MIN_SCORE = 4
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
-app = FastAPI(title="CV Parser Apply & Admin")
+init_db()
 
-# -------------------------------------------------
-# Helper: verify admin token
-# -------------------------------------------------
-def admin_required(request: Request) -> bool:
-    auth = request.headers.get("Authorization", "")
-    # Accept either Bearer token or a simple X-Admin-Token header
-    token = None
-    if auth.startswith("Bearer "):
-        token = auth[7:]
+app = FastAPI(title="CV Parser")
+
+
+# ---------------------------------------------------------------- helpers
+def load_criteria() -> dict:
+    try:
+        with CRITERIA_PATH.open("r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Criteria could not be read.")
+
+
+def min_score(criteria: dict) -> int:
+    try:
+        return int(criteria.get("min_score", DEFAULT_MIN_SCORE))
+    except (TypeError, ValueError):
+        return DEFAULT_MIN_SCORE
+
+
+def require_admin(request: Request) -> None:
+    expected = os.getenv("ADMIN_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=401,
+            detail="Admin access is not configured. Set ADMIN_TOKEN and restart the server.",
+        )
+    provided = request.headers.get("X-Admin-Token", "").strip()
+    if not provided:
+        authorization = request.headers.get("Authorization", "")
+        if authorization.lower().startswith("bearer "):
+            provided = authorization[7:].strip()
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="Invalid admin token.")
+
+
+def public_job(criteria: dict) -> dict:
+    return {
+        "required": criteria.get("required_words", []),
+        "preferred": criteria.get("target_words", []),
+        "experience": criteria.get("target_sentences", []),
+        "excluded": criteria.get("exclude_words", []),
+        "minimum_score": min_score(criteria),
+    }
+
+
+def build_reasons(evaluation: dict) -> list[str]:
+    reasons: list[str] = []
+    if evaluation["missing_required"]:
+        reasons.append("Missing required skills: " + ", ".join(evaluation["missing_required"]))
     else:
-        token = request.headers.get("X-Admin-Token")
-    if not token or token != ADMIN_TOKEN:
-        return False
-    return True
+        reasons.append("All required skills found.")
+    if evaluation["excluded_hits"]:
+        reasons.append("Contains excluded wording: " + ", ".join(evaluation["excluded_hits"]))
+    if evaluation["word_hits"]:
+        reasons.append("Preferred skills found: " + ", ".join(evaluation["word_hits"]))
+    if evaluation["sentence_hits"]:
+        reasons.append("Relevant experience found: " + ", ".join(evaluation["sentence_hits"]))
+    if evaluation["regex_hits"]:
+        reasons.append("Experience statement found.")
+    if evaluation["warnings"]:
+        reasons.append("Some patterns could not be checked.")
+    return reasons
 
-# -------------------------------------------------
-# POST /api/apply
-# -------------------------------------------------
+
+def build_matched(criteria: dict, evaluation: dict) -> dict:
+    required = criteria.get("required_words", [])
+    missing = set(evaluation["missing_required"])
+    return {
+        "required": [word for word in required if word not in missing],
+        "missing": evaluation["missing_required"],
+        "preferred": evaluation["word_hits"],
+        "experience": evaluation["sentence_hits"],
+        "statements": len(evaluation["regex_hits"]),
+        "excluded": evaluation["excluded_hits"],
+    }
+
+
+def row_to_application(row) -> dict:
+    return {
+        "id": row["id"],
+        "name": row["candidate_name"],
+        "email": row["email"],
+        "filename": row["filename"],
+        "score": row["score"],
+        "auto_status": row["auto_status"],
+        "final_status": row["final_status"],
+        "matched": json.loads(row["matched_json"]) if row["matched_json"] else {},
+        "reasons": json.loads(row["reasons_json"]) if row["reasons_json"] else [],
+        "notes": row["notes"] or "",
+        "created_at": row["created_at"],
+    }
+
+
+# ------------------------------------------------------------------ pages
+@app.get("/apply", include_in_schema=False)
+def apply_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "apply.html")
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_page() -> FileResponse:
+    return FileResponse(STATIC_DIR / "admin.html")
+
+
+# ------------------------------------------------------------- public API
+@app.get("/api/job", response_class=JSONResponse)
+def job_info() -> dict:
+    return public_job(load_criteria())
+
+
 @app.post("/api/apply", response_class=JSONResponse)
 async def apply(
-    request: Request,
     candidate_name: str = Form(...),
     email: str = Form(...),
     cv: UploadFile = File(...),
-):
-    # Validate file extension
-    ext = pathlib.Path(cv.filename).suffix.lower()
-    if ext not in {".pdf", ".docx", ".txt", ".md"}:
-        raise HTTPException(status_code=400, detail="Unsupported file type")
+) -> dict:
+    name = candidate_name.strip()
+    address = email.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Enter your name.")
+    if not EMAIL_RE.match(address):
+        raise HTTPException(status_code=422, detail="Enter a valid email address.")
 
-    # Save file under cvs/ with UUID prefix
-    safe_name = f"{uuid.uuid4()}_{pathlib.Path(cv.filename).name}"
-    store_path = UPLOAD_DIR / safe_name
+    original = Path(cv.filename or "").name
+    extension = Path(original).suffix.lower()
+    if extension not in SUPPORTED_EXTENSIONS:
+        raise HTTPException(
+            status_code=422,
+            detail="Upload a PDF, DOCX, TXT or MD file.",
+        )
+
     content = await cv.read()
-    store_path.write_bytes(content)
+    if not content:
+        raise HTTPException(status_code=422, detail="The uploaded file is empty.")
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="The file is larger than 10 MB.")
 
-    # Extract text
-    try:
-        raw = extract_text(str(store_path))
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Extraction failed: {exc}")
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    safe_name = SAFE_NAME_RE.sub("_", original).strip("_") or f"cv{extension}"
+    stored_name = f"{uuid.uuid4().hex[:12]}_{safe_name}"
+    stored_path = UPLOAD_DIR / stored_name
+    stored_path.write_bytes(content)
 
-    # Score via matcher
-    score, matched, reasons = score_cv(raw)
+    text, error = extract_with_status(stored_path)
+    if error or not text.strip():
+        stored_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=422,
+            detail="Text could not be read from this file. Try a different copy.",
+        )
 
-    # Read criteria to obtain min_score
-    try:
-        with CRITERIA_PATH.open("r", encoding="utf-8") as f:
-            criteria = json.load(f)
-    except Exception:
-        raise HTTPException(status_code=500, detail="Could not read criteria.json")
+    criteria = load_criteria()
+    evaluation = evaluate_cv(str(stored_path), text, criteria)
+    threshold = min_score(criteria)
+    accepted = bool(evaluation["passed_filters"]) and evaluation["score"] >= threshold
+    status = "accepted" if accepted else "rejected"
 
-    min_score = criteria.get("min_score", 0)
-
-    auto_status = "accepted" if score >= min_score else "rejected"
-    final_status = auto_status
-
-    # Persist to SQLite
+    matched = build_matched(criteria, evaluation)
+    reasons = build_reasons(evaluation)
     created_at = datetime.now(timezone.utc).isoformat()
+
     with get_conn() as con:
-        con.execute(
+        cursor = con.execute(
             """INSERT INTO applications
                (candidate_name, email, filename, stored_path, score,
                 auto_status, final_status, matched_json, reasons_json,
                 notes, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
-                candidate_name,
-                email,
-                cv.filename,
-                safe_name,
-                score,
-                auto_status,
-                final_status,
+                name,
+                address,
+                original,
+                stored_name,
+                evaluation["score"],
+                status,
+                status,
                 json.dumps(matched),
                 json.dumps(reasons),
                 "",
                 created_at,
             ),
         )
-        app_id = con.execute("SELECT last_insert_rowid()").fetchone()[0]
+        application_id = cursor.lastrowid
 
     return {
-        "id": app_id,
-        "candidate_name": candidate_name,
-        "email": email,
-        "filename": cv.filename,
-        "score": score,
-        "auto_status": auto_status,
-        "final_status": final_status,
-        "matched_json": matched,
-        "reasons_json": reasons,
+        "id": application_id,
+        "name": name,
+        "email": address,
+        "score": evaluation["score"],
+        "minimum_score": threshold,
+        "status": status,
+        "matched": matched,
+        "reasons": reasons,
     }
 
-# -------------------------------------------------
-# GET /api/job – public job requirements (no raw regex internals)
-# -------------------------------------------------
-@app.get("/api/job", response_class=JSONResponse)
-async def job_info():
-    try:
-        with CRITERIA_PATH.open("r", encoding="utf-8") as f:
-            criteria = json.load(f)
-    except Exception:
-        raise HTTPException(status_code=500, detail="Could not read criteria.json")
 
-    # Return only user‑visible fields; exclude raw regex patterns
-    return {
-        "case_sensitive": criteria.get("case_sensitive", False),
-        "required_words": criteria.get("required_words", []),
-        "target_words": criteria.get("target_words", []),
-        "target_sentences": criteria.get("target_sentences", []),
-        "exclude_words": criteria.get("exclude_words", []),
-    }
-
-# -------------------------------------------------
-# GET /api/admin/applications
-# -------------------------------------------------
+# -------------------------------------------------------------- admin API
 @app.get("/api/admin/applications", response_class=JSONResponse)
-async def admin_list(request: Request, status: str = "all"):
-    if not admin_required(request):
-        raise HTTPException(status_code=401, detail="Admin token required")
-    con = sqlite3.connect(str(DB_PATH))
-    con.row_factory = sqlite3.Row
-    cur = con.cursor()
-    if status == "all":
-        cur.execute(
-            "SELECT id, candidate_name, email, score, auto_status, final_status, matched_json, reasons_json, notes FROM applications"
-        )
-    else:
-        cur.execute(
-            "SELECT id, candidate_name, email, score, auto_status, final_status, matched_json, reasons_json, notes FROM applications WHERE final_status = ?",
-            (status,),
-        )
-    rows = cur.fetchall()
-    apps = []
-    for r in rows:
-        apps.append(
-            {
-                "id": r["id"],
-                "candidate_name": r["candidate_name"],
-                "email": r["email"],
-                "score": r["score"],
-                "auto_status": r["auto_status"],
-                "final_status": r["final_status"],
-                "matched_json": json.loads(r["matched_json"]) if r["matched_json"] else [],
-                "reasons_json": json.loads(r["reasons_json"]) if r["reasons_json"] else [],
-                "notes": r["notes"],
-            }
-        )
-    return apps
+def admin_list(request: Request, status: str = "all") -> dict:
+    require_admin(request)
+    if status not in {"all", "accepted", "rejected"}:
+        raise HTTPException(status_code=422, detail="Unknown status filter.")
 
-# -------------------------------------------------
-# PATCH /api/admin/applications/{id}
-# -------------------------------------------------
-@app.patch("/api/admin/applications/{app_id}", response_class=JSONResponse)
-async def admin_override(request: Request, app_id: int):
-    if not admin_required(request):
-        raise HTTPException(status_code=401, detail="Admin token required")
-    body = await request.json()
-    final_status = body.get("final_status")  # "accepted" or "rejected"
-    notes = body.get("notes", "")
-    if final_status not in ("accepted", "rejected"):
-        raise HTTPException(status_code=400, detail="final_status must be accepted or rejected")
-    con = sqlite3.connect(str(DB_PATH))
-    con.execute(
-        "UPDATE applications SET final_status = ?, notes = ? WHERE id = ?",
-        (final_status, notes, app_id),
+    with get_conn() as con:
+        counts = {
+            "all": con.execute("SELECT COUNT(*) FROM applications").fetchone()[0],
+            "accepted": con.execute(
+                "SELECT COUNT(*) FROM applications WHERE final_status = 'accepted'"
+            ).fetchone()[0],
+            "rejected": con.execute(
+                "SELECT COUNT(*) FROM applications WHERE final_status = 'rejected'"
+            ).fetchone()[0],
+        }
+        if status == "all":
+            rows = con.execute(
+                "SELECT * FROM applications ORDER BY created_at DESC, id DESC"
+            ).fetchall()
+        else:
+            rows = con.execute(
+                "SELECT * FROM applications WHERE final_status = ? "
+                "ORDER BY created_at DESC, id DESC",
+                (status,),
+            ).fetchall()
+
+    return {
+        "counts": counts,
+        "applications": [row_to_application(row) for row in rows],
+    }
+
+
+@app.patch("/api/admin/applications/{application_id}", response_class=JSONResponse)
+async def admin_update(application_id: int, request: Request) -> dict:
+    require_admin(request)
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid request body.")
+
+    final_status = str(body.get("final_status", "")).strip()
+    notes = str(body.get("notes", "")).strip()
+    if final_status not in {"accepted", "rejected"}:
+        raise HTTPException(status_code=422, detail="Status must be accepted or rejected.")
+    if len(notes) > 2000:
+        raise HTTPException(status_code=422, detail="Notes are limited to 2000 characters.")
+
+    with get_conn() as con:
+        row = con.execute(
+            "SELECT id FROM applications WHERE id = ?", (application_id,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Application not found.")
+        con.execute(
+            "UPDATE applications SET final_status = ?, notes = ? WHERE id = ?",
+            (final_status, notes, application_id),
+        )
+        updated = con.execute(
+            "SELECT * FROM applications WHERE id = ?", (application_id,)
+        ).fetchone()
+
+    return row_to_application(updated)
+
+
+@app.get("/api/admin/export.csv")
+def admin_export(request: Request) -> Response:
+    require_admin(request)
+    with get_conn() as con:
+        rows = con.execute(
+            "SELECT * FROM applications ORDER BY created_at DESC, id DESC"
+        ).fetchall()
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "id",
+            "candidate_name",
+            "email",
+            "filename",
+            "score",
+            "auto_status",
+            "final_status",
+            "notes",
+            "created_at",
+        ]
     )
-    con.commit()
-    return {"id": app_id, "final_status": final_status, "notes": notes}
+    for row in rows:
+        writer.writerow(
+            [
+                row["id"],
+                row["candidate_name"],
+                row["email"],
+                row["filename"],
+                row["score"],
+                row["auto_status"],
+                row["final_status"],
+                row["notes"] or "",
+                row["created_at"],
+            ]
+        )
 
-# -------------------------------------------------
-# GET /api/admin/export.csv
-# -------------------------------------------------
-@app.get("/api/admin/export.csv", response_class=FileResponse)
-async def admin_export_csv(request: Request):
-    if not admin_required(request):
-        raise HTTPException(status_code=401, detail="Admin token required")
-    con = sqlite3.connect(str(DB_PATH))
-    con.row_factory = sqlite3.Row
-    cur = con.execute(
-        "SELECT id, candidate_name, email, score, auto_status, final_status, notes FROM applications"
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="applications.csv"'},
     )
-    rows = cur.fetchall()
-    # Build CSV string
-    lines = []
-    # header
-    lines.append("id,candidate_name,email,score,auto_status,final_status,notes")
-    for r in rows:
-        # Simple escaping: quote fields containing commas or quotes
-        def esc(v):
-            v = str(v) if v is not None else ""
-            if "," in v or '"' in v:
-                v = f'"{v.replace(chr(34), chr(34)*2)}"'
-            return v
-        lines.append(",".join(esc(v) for v in [r["id"], r["candidate_name"], r["email"], r["score"], r["auto_status"], r["final_status"], r["notes"]]))
-    csv_content = "\n".join(lines)
-    csv_path = PROJECT_ROOT / "application-export.csv"
-    csv_path.write_text(csv_content, encoding="utf-8")
-    return FileResponse(path=str(csv_path), media_type="text/csv", filename="application-export.csv")
-
-# -------------------------------------------------
-# Root path health check (optional)
-# -------------------------------------------------
-@app.get("/api/health", response_class=JSONResponse)
-async def health():
-    return {"status": "ok"}
