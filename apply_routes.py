@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
+from urllib.parse import unquote
 
 from db import get_conn, init_db
 from extractor import SUPPORTED_EXTENSIONS, extract_with_status
@@ -28,6 +29,12 @@ DEFAULT_MIN_SCORE = 4
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
+MEDIA_TYPES = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".txt": "text/plain; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
+}
 
 init_db()
 
@@ -57,12 +64,21 @@ def require_admin(request: Request) -> None:
             status_code=401,
             detail="Admin access is not configured. Set ADMIN_TOKEN and restart the server.",
         )
-    provided = request.headers.get("X-Admin-Token", "").strip()
-    if not provided:
-        authorization = request.headers.get("Authorization", "")
-        if authorization.lower().startswith("bearer "):
-            provided = authorization[7:].strip()
-    if not provided or not hmac.compare_digest(provided, expected):
+    candidates: list[str] = []
+    header_token = request.headers.get("X-Admin-Token", "").strip()
+    if header_token:
+        candidates.append(header_token)
+    authorization = request.headers.get("Authorization", "")
+    if authorization.lower().startswith("bearer "):
+        candidates.append(authorization[7:].strip())
+    cookie_token = request.cookies.get("admin_token", "").strip()
+    if cookie_token:
+        candidates.append(cookie_token)
+        candidates.append(unquote(cookie_token))
+    if not any(
+        candidate and hmac.compare_digest(candidate, expected)
+        for candidate in candidates
+    ):
         raise HTTPException(status_code=401, detail="Invalid admin token.")
 
 
@@ -217,13 +233,7 @@ async def apply(
 
     return {
         "id": application_id,
-        "name": name,
-        "email": address,
-        "score": evaluation["score"],
-        "minimum_score": threshold,
-        "status": status,
-        "matched": matched,
-        "reasons": reasons,
+        "message": "Your application was submitted successfully.",
     }
 
 
@@ -259,6 +269,37 @@ def admin_list(request: Request, status: str = "all") -> dict:
         "counts": counts,
         "applications": [row_to_application(row) for row in rows],
     }
+
+
+@app.get("/api/admin/applications/{application_id}/cv")
+def admin_cv(application_id: int, request: Request, download: bool = False) -> FileResponse:
+    require_admin(request)
+    with get_conn() as con:
+        row = con.execute(
+            "SELECT stored_path, filename FROM applications WHERE id = ?",
+            (application_id,),
+        ).fetchone()
+    if row is None or not row["stored_path"]:
+        raise HTTPException(status_code=404, detail="CV not found.")
+
+    base_dir = UPLOAD_DIR.resolve()
+    stored_name = Path(row["stored_path"]).name
+    target = (base_dir / stored_name).resolve()
+    if target.parent != base_dir or not target.is_file():
+        raise HTTPException(status_code=404, detail="CV not found.")
+
+    extension = target.suffix.lower()
+    if extension not in MEDIA_TYPES:
+        raise HTTPException(status_code=404, detail="CV not found.")
+
+    display_name = (row["filename"] or target.name).replace('"', "").replace("\r", "").replace("\n", "")
+    disposition = "attachment" if download else "inline"
+    headers = {
+        "Content-Disposition": f'{disposition}; filename="{display_name}"',
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    }
+    return FileResponse(target, media_type=MEDIA_TYPES[extension], headers=headers)
 
 
 @app.patch("/api/admin/applications/{application_id}", response_class=JSONResponse)

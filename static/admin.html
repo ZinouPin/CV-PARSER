@@ -6,239 +6,700 @@
   <title>Applications - CV Parser</title>
   <style>
     :root {
-      --bg: #f4f7fb;
+      --bg: #f8fafc;
       --surface: #ffffff;
+      --surface-2: #f1f5f9;
       --border: #e2e8f0;
-      --text: #0f172a;
-      --text-soft: #475569;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-soft: #334155;
       --muted: #64748b;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --primary-soft: #eff6ff;
-      --success: #047857;
-      --success-soft: #ecfdf5;
-      --danger: #b91c1c;
-      --danger-soft: #fef2f2;
-      --radius: 14px;
-      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 30px -18px rgba(15, 23, 42, 0.25);
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-soft: #ecfdf5;
+      --rose: #b91c1c;
+      --rose-dark: #991b1b;
+      --rose-soft: #fef2f2;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -24px rgba(15, 23, 42, 0.28);
+      --font: "Inter", "Inter var", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
 
     body {
       margin: 0;
       min-height: 100vh;
       background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      font-family: var(--font);
       font-size: 15px;
-      line-height: 1.5;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
+    body.modal-open { overflow: hidden; }
 
     button, input, textarea { font: inherit; }
+    a { color: inherit; }
+    svg { display: block; }
 
-    .page {
-      width: min(980px, 100%);
+    :focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* ---------- shared top navigation ---------- */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: saturate(180%) blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .site-nav-inner {
+      width: min(1120px, 100%);
       margin: 0 auto;
-      padding: 32px 20px 48px;
-    }
-
-    .head { margin-bottom: 22px; }
-    .head h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.02em; }
-    .head p { margin: 0; color: var(--text-soft); }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 22px;
-      margin-bottom: 16px;
-    }
-
-    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
-
-    .gate { max-width: 420px; }
-    .gate form { display: grid; gap: 12px; }
-    label { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
-
-    input[type="password"], textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #fff;
-      color: var(--text);
-    }
-    textarea { resize: vertical; min-height: 62px; font-weight: 400; }
-
-    input:focus-visible, textarea:focus-visible, button:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
-
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 9px 14px;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover:not(:disabled) { background: var(--primary-hover); }
-    button:disabled { opacity: 0.55; cursor: default; }
-
-    button.secondary {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    button.secondary:hover:not(:disabled) { background: #f1f5f9; }
-    button.accept { background: var(--success); }
-    button.accept:hover:not(:disabled) { background: #065f46; }
-    button.reject { background: var(--danger); }
-    button.reject:hover:not(:disabled) { background: #991b1b; }
-
-    .toolbar {
+      padding: 0 24px;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
+      gap: 20px;
     }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab {
-      background: #fff;
-      color: var(--text-soft);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 13px;
-      font-weight: 600;
-    }
-    .tab:hover:not(:disabled) { background: #f1f5f9; }
-    .tab.active { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary-hover); }
-    .tab .count { color: var(--muted); font-weight: 500; margin-left: 4px; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .status {
-      margin: 0 0 14px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--danger-soft);
-      color: var(--danger);
-      font-size: 0.92rem;
-    }
-    .status.ok { background: var(--success-soft); color: var(--success); }
-
-    .app-card { display: grid; gap: 12px; }
-
-    .app-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .app-head h3 { margin: 0; font-size: 1.05rem; }
-    .app-meta { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; word-break: break-word; }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
+    .site-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
       font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
       white-space: nowrap;
     }
-    .badge.accepted { background: var(--success-soft); color: var(--success); }
-    .badge.rejected { background: var(--danger-soft); color: var(--danger); }
-
-    .score { color: var(--text-soft); font-size: 0.9rem; white-space: nowrap; }
-    .score strong { color: var(--text); }
-
-    .group h4 {
-      margin: 0 0 5px;
-      font-size: 0.74rem;
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .site-links { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .site-links::-webkit-scrollbar { display: none; }
+    .site-links a {
+      position: relative;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.9rem;
       font-weight: 600;
+      white-space: nowrap;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .site-links a:hover { color: var(--ink); background: var(--surface-2); }
+    .site-links a.is-active { color: var(--ink); }
+    .site-links a.is-active::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--indigo);
+    }
+
+    /* ---------- layout ---------- */
+    .page {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      color: var(--indigo);
+    }
+    .page-head h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.8rem, 3.4vw, 2.35rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      font-weight: 750;
+    }
+    .page-head p { margin: 0; color: var(--ink-soft); max-width: 56ch; }
+
+    /* ---------- buttons ---------- */
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 15px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: var(--indigo);
+      color: #fff;
+      font-weight: 650;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.05s ease;
+    }
+    button:hover:not(:disabled) { background: var(--indigo-dark); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: default; }
+
+    button.secondary, a.btn-link {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+    }
+    button.secondary:hover:not(:disabled), a.btn-link:hover { background: var(--surface-2); border-color: #94a3b8; }
+
+    a.btn-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 15px;
+      border-radius: var(--radius-md);
+      font-weight: 650;
+      font-size: 0.88rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    button.accept { background: var(--emerald); }
+    button.accept:hover:not(:disabled) { background: var(--emerald-dark); }
+    button.reject { background: var(--rose); }
+    button.reject:hover:not(:disabled) { background: var(--rose-dark); }
+    button.ghost { background: transparent; color: var(--ink-soft); border-color: transparent; }
+    button.ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+    button.small, a.btn-link.small { height: 34px; padding: 0 11px; font-size: 0.82rem; border-radius: 10px; }
+
+    /* ---------- gate ---------- */
+    .gate-wrap { display: grid; place-items: center; padding: 48px 0 24px; }
+    .gate-card {
+      width: min(440px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 34px 32px 30px;
+    }
+    .gate-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      margin-bottom: 18px;
+    }
+    .gate-card h2 { margin: 0 0 6px; font-size: 1.25rem; letter-spacing: -0.02em; }
+    .gate-card .gate-sub { margin: 0 0 22px; color: var(--muted); font-size: 0.9rem; }
+    .gate-card form { display: grid; gap: 14px; }
+    .field { display: grid; gap: 7px; }
+    .field label { font-size: 0.86rem; font-weight: 650; color: var(--ink); }
+    .field input[type="password"] {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #fff;
+      color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field input[type="password"]:hover { border-color: #94a3b8; }
+    .field input[type="password"]:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+    .gate-card button[type="submit"] { height: 46px; width: 100%; }
+
+    .status {
+      margin: 0;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: var(--rose-soft);
+      border: 1px solid #fee2e2;
+      color: var(--rose);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    .status.ok { background: var(--emerald-soft); border-color: #d1fae5; color: var(--emerald-dark); }
+
+    /* ---------- KPI strip ---------- */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      height: auto;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      color: var(--ink);
+      text-align: left;
+      white-space: normal;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .kpi:hover:not(:disabled) { background: var(--surface); border-color: var(--border-strong); }
+    .kpi .kpi-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 650;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .kpi .kpi-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--indigo); }
+    .kpi[data-status="accepted"] .kpi-dot { background: var(--emerald); }
+    .kpi[data-status="rejected"] .kpi-dot { background: var(--rose); }
+    .kpi .kpi-value {
+      font-size: 2rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .kpi.is-active {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 1px var(--indigo), var(--shadow-sm);
+    }
+    .kpi[data-status="accepted"].is-active { border-color: var(--emerald); box-shadow: 0 0 0 1px var(--emerald), var(--shadow-sm); }
+    .kpi[data-status="rejected"].is-active { border-color: var(--rose); box-shadow: 0 0 0 1px var(--rose), var(--shadow-sm); }
+    .kpi[data-status="all"].is-active .kpi-label { color: var(--indigo-dark); }
+    .kpi[data-status="accepted"].is-active .kpi-label { color: var(--emerald-dark); }
+    .kpi[data-status="rejected"].is-active .kpi-label { color: var(--rose); }
+
+    /* ---------- toolbar ---------- */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .search {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+    .search svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search input {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px 0 38px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #fff;
+      color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .search input::placeholder { color: #94a3b8; }
+    .search input:hover { border-color: #94a3b8; }
+    .search input:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar-actions button { height: 42px; }
+
+    .result-count { margin: 0 0 12px; color: var(--muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+
+    /* ---------- application cards ---------- */
+    .app-list { display: grid; gap: 14px; }
+
+    .app-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .app-card:hover { border-color: var(--border-strong); }
+    .app-card.is-accepted { border-left: 3px solid var(--emerald); }
+    .app-card.is-rejected { border-left: 3px solid #fca5a5; }
+
+    .app-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .app-person { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .avatar {
+      flex: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--indigo-soft);
+      color: var(--indigo-dark);
+      font-size: 0.84rem;
+      font-weight: 750;
+      letter-spacing: 0.02em;
+    }
+    .app-card.is-accepted .avatar { background: var(--emerald-soft); color: var(--emerald-dark); }
+    .app-card.is-rejected .avatar { background: var(--rose-soft); color: var(--rose); }
+    .app-who { min-width: 0; }
+    .app-who h3 { margin: 0; font-size: 1.05rem; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+    .app-who p { margin: 1px 0 0; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+
+    .app-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .score-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fcfdff;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-chip strong { color: var(--ink); font-weight: 750; font-size: 0.82rem; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .badge.accepted { background: var(--emerald-soft); color: var(--emerald-dark); border-color: #d1fae5; }
+    .badge.rejected { background: var(--rose-soft); color: var(--rose); border-color: #fee2e2; }
+
+    .app-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 0 0 2px;
+    }
+    .app-meta span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+    .app-meta svg { flex: none; color: #94a3b8; }
+
+    .app-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .app-actions .spacer { flex: 1 1 auto; }
+
+    .evidence { display: grid; gap: 9px; }
+    .evidence-group h4 {
+      margin: 0 0 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       color: var(--muted);
     }
-    .groups { display: grid; gap: 9px; }
     .chips { display: flex; flex-wrap: wrap; gap: 5px; }
     .chip {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 8px;
-      background: var(--primary-soft);
-      color: var(--primary-hover);
-      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--indigo-soft);
+      color: var(--indigo-dark);
+      border: 1px solid #e0e7ff;
     }
-    .chip.plain { background: #f1f5f9; color: var(--text-soft); }
-    .chip.warn { background: var(--danger-soft); color: var(--danger); }
+    .chip.plain { background: var(--surface-2); color: var(--ink-soft); border-color: transparent; }
+    .chip.warn { background: var(--rose-soft); color: var(--rose); border-color: #fee2e2; }
 
-    .reasons { margin: 0; padding-left: 18px; color: var(--text-soft); font-size: 0.9rem; }
+    .reasons { margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 0.86rem; }
     .reasons li { margin-bottom: 2px; }
 
-    .notes { display: grid; gap: 6px; }
-    .note-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .notes { display: grid; gap: 8px; padding-top: 4px; border-top: 1px solid var(--border); }
+    .notes label { display: grid; gap: 6px; font-size: 0.82rem; font-weight: 650; color: var(--ink-soft); }
+    .notes textarea {
+      width: 100%;
+      min-height: 64px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #fff;
+      color: var(--ink);
+      resize: vertical;
+      font-weight: 400;
+      line-height: 1.5;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .notes textarea::placeholder { color: #94a3b8; }
+    .notes textarea:hover { border-color: #94a3b8; }
+    .notes textarea:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+    .notes-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .empty {
-      padding: 26px;
+      padding: 48px 24px;
       text-align: center;
       color: var(--muted);
       background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      font-size: 0.92rem;
+      margin: 0;
     }
 
-    .hint { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+    /* ---------- CV modal ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+    }
+    .modal {
+      width: min(920px, 100%);
+      height: min(84vh, 860px);
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 30px 80px -30px rgba(15, 23, 42, 0.55);
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h2 { margin: 0 0 2px; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .modal-head p { margin: 0; color: var(--muted); font-size: 0.84rem; overflow-wrap: anywhere; }
+    .icon-btn {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+    }
+    .icon-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+    .modal-body { position: relative; flex: 1; min-height: 0; background: var(--surface-2); }
+    .modal-body iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+    .cv-fallback {
+      height: 100%;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 10px;
+      padding: 32px;
+      text-align: center;
+      color: var(--ink-soft);
+    }
+    .cv-fallback svg { color: var(--muted); }
+    .cv-fallback p { margin: 0; max-width: 38ch; font-size: 0.92rem; }
+    .modal-foot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
 
-    @media (max-width: 560px) {
-      .page { padding: 22px 14px 36px; }
-      .card { padding: 18px; }
+    /* ---------- responsive ---------- */
+    @media (max-width: 760px) {
+      .page { padding: 28px 16px 64px; }
+      .site-nav-inner { padding: 0 16px; gap: 10px; }
+      .site-brand .brand-name { display: none; }
+      .site-links a { padding: 8px 10px; font-size: 0.85rem; }
+      .kpi-strip { gap: 8px; }
+      .kpi { padding: 14px; border-radius: var(--radius-md); }
+      .kpi .kpi-value { font-size: 1.6rem; }
+      .kpi .kpi-label { font-size: 0.72rem; }
+      .app-card { padding: 18px 16px; }
+      .modal-backdrop { padding: 10px; }
+      .modal { height: 90vh; }
+    }
+    @media (max-width: 420px) {
+      .kpi .kpi-label { letter-spacing: 0; }
+      .toolbar-actions { width: 100%; }
+      .toolbar-actions button { flex: 1 1 auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
 <body>
-  <main class="page">
-    <header class="head">
-      <h1>Applications</h1>
-      <p>Review submissions and adjust the automatic decision.</p>
-    </header>
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="/admin">
+        <span class="brand-mark" aria-hidden="true">CV</span>
+        <span class="brand-name">CV Parser</span>
+      </a>
+      <nav class="site-links" aria-label="Portal">
+        <a href="/apply">Candidate Portal</a>
+        <a href="/admin" class="is-active" aria-current="page">Admin Panel</a>
+        <a href="/">Criteria &amp; Setup</a>
+      </nav>
+    </div>
+  </header>
 
-    <section class="card gate" id="gate" aria-labelledby="gateTitle">
-      <h2 id="gateTitle">Admin access</h2>
-      <form id="tokenForm" novalidate>
-        <label for="tokenInput">Access token
-          <input type="password" id="tokenInput" autocomplete="current-password" required>
-        </label>
-        <button type="submit" id="gateBtn">Open panel</button>
-        <p id="gateStatus" class="status" role="alert" hidden></p>
-      </form>
+  <main class="page">
+    <section class="gate-wrap" id="gate" aria-labelledby="gateTitle">
+      <div class="gate-card">
+        <div class="gate-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </div>
+        <h2 id="gateTitle">Admin access</h2>
+        <p class="gate-sub">Enter the admin token to review applications.</p>
+        <form id="tokenForm" novalidate>
+          <div class="field">
+            <label for="tokenInput">Access token</label>
+            <input type="password" id="tokenInput" autocomplete="current-password" placeholder="Enter token" required>
+          </div>
+          <button type="submit" id="gateBtn">Open panel</button>
+          <p id="gateStatus" class="status" role="alert" hidden></p>
+        </form>
+      </div>
     </section>
 
     <section id="panel" hidden>
-      <div class="toolbar">
-        <div class="tabs" role="tablist" aria-label="Application status">
-          <button type="button" class="tab" data-status="all" role="tab">All<span class="count" id="countAll">0</span></button>
-          <button type="button" class="tab" data-status="accepted" role="tab">Accepted<span class="count" id="countAccepted">0</span></button>
-          <button type="button" class="tab" data-status="rejected" role="tab">Rejected<span class="count" id="countRejected">0</span></button>
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">Admin Panel</p>
+          <h1>Applications</h1>
+          <p>Review submissions, consult CVs and adjust decisions.</p>
         </div>
-        <div class="actions">
-          <button type="button" class="secondary" id="refreshBtn">Refresh</button>
-          <button type="button" class="secondary" id="exportBtn">Export CSV</button>
-          <button type="button" class="secondary" id="signOutBtn">Sign out</button>
+        <button type="button" class="ghost" id="signOutBtn">Sign out</button>
+      </header>
+
+      <div class="kpi-strip" role="tablist" aria-label="Filter applications by status">
+        <button type="button" class="kpi tab is-active" data-status="all" role="tab" aria-selected="true">
+          <span class="kpi-label"><span class="kpi-dot" aria-hidden="true"></span>All applications</span>
+          <span class="kpi-value" id="countAll">0</span>
+        </button>
+        <button type="button" class="kpi tab" data-status="accepted" role="tab" aria-selected="false">
+          <span class="kpi-label"><span class="kpi-dot" aria-hidden="true"></span>Accepted</span>
+          <span class="kpi-value" id="countAccepted">0</span>
+        </button>
+        <button type="button" class="kpi tab" data-status="rejected" role="tab" aria-selected="false">
+          <span class="kpi-label"><span class="kpi-dot" aria-hidden="true"></span>Rejected</span>
+          <span class="kpi-value" id="countRejected">0</span>
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input type="search" id="searchInput" placeholder="Search by name or email" aria-label="Search applications by name or email" autocomplete="off">
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="secondary" id="refreshBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 4v5h-5"/></svg>
+            Refresh
+          </button>
+          <button type="button" class="secondary" id="exportBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export CSV
+          </button>
         </div>
       </div>
 
+      <p class="result-count" id="resultCount" aria-live="polite"></p>
       <p id="panelStatus" class="status" role="status" aria-live="polite" hidden></p>
-      <div id="list"></div>
+      <div id="list" class="app-list"></div>
     </section>
   </main>
+
+  <div class="modal-backdrop" id="cvModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cvModalTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="cvModalTitle">CV preview</h2>
+          <p id="cvModalSub"></p>
+        </div>
+        <button type="button" class="icon-btn" id="cvModalClose" aria-label="Close CV preview">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <iframe id="cvFrame" title="CV preview" src="about:blank"></iframe>
+        <div class="cv-fallback" id="cvFallback" hidden>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          <p>This file type cannot be previewed here. Download it to read the CV.</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a class="btn-link small" id="cvOpenLink" href="#" target="_blank" rel="noopener">Open in new tab</a>
+        <a class="btn-link small" id="cvDownloadLink" href="#">Download CV</a>
+        <span class="spacer" style="flex:1 1 auto;"></span>
+        <button type="button" class="secondary small" id="cvModalCloseFoot">Close</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -251,22 +712,70 @@
       const panel = document.getElementById("panel");
       const panelStatus = document.getElementById("panelStatus");
       const list = document.getElementById("list");
+      const resultCount = document.getElementById("resultCount");
       const tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
       const countAll = document.getElementById("countAll");
       const countAccepted = document.getElementById("countAccepted");
       const countRejected = document.getElementById("countRejected");
+      const searchInput = document.getElementById("searchInput");
       const refreshBtn = document.getElementById("refreshBtn");
       const exportBtn = document.getElementById("exportBtn");
       const signOutBtn = document.getElementById("signOutBtn");
+      const cvModal = document.getElementById("cvModal");
+      const cvFrame = document.getElementById("cvFrame");
+      const cvFallback = document.getElementById("cvFallback");
+      const cvModalTitle = document.getElementById("cvModalTitle");
+      const cvModalSub = document.getElementById("cvModalSub");
+      const cvOpenLink = document.getElementById("cvOpenLink");
+      const cvDownloadLink = document.getElementById("cvDownloadLink");
+      const cvModalClose = document.getElementById("cvModalClose");
+      const cvModalCloseFoot = document.getElementById("cvModalCloseFoot");
+
+      const dateFormatter = (function () {
+        try {
+          return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+        } catch (err) {
+          return null;
+        }
+      })();
 
       let token = sessionStorage.getItem(STORAGE_KEY) || "";
       let currentStatus = "all";
+      let currentPayload = { counts: {}, applications: [] };
 
       function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
         if (text !== undefined) node.textContent = text;
         return node;
+      }
+
+      function icon(paths) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("width", "14");
+        svg.setAttribute("height", "14");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+        paths.forEach(function (d) {
+          const p = document.createElementNS(ns, "path");
+          p.setAttribute("d", d);
+          svg.appendChild(p);
+        });
+        return svg;
+      }
+
+      function setAuthCookie(value) {
+        document.cookie = "admin_token=" + encodeURIComponent(value) + "; path=/; SameSite=Strict";
+      }
+
+      function clearAuthCookie() {
+        document.cookie = "admin_token=; path=/; max-age=0; SameSite=Strict";
       }
 
       function showGateError(message) {
@@ -287,10 +796,14 @@
 
       function openGate() {
         token = "";
+        clearAuthCookie();
         sessionStorage.removeItem(STORAGE_KEY);
+        closeCvModal();
         panel.hidden = true;
         gate.hidden = false;
         list.textContent = "";
+        resultCount.textContent = "";
+        currentPayload = { counts: {}, applications: [] };
         clearPanelStatus();
         tokenInput.focus();
       }
@@ -305,7 +818,20 @@
         if (!value) return "";
         const date = new Date(value);
         if (isNaN(date.getTime())) return value;
-        return date.toLocaleString();
+        return dateFormatter ? dateFormatter.format(date) : date.toLocaleString();
+      }
+
+      function initials(name) {
+        const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return "?";
+        const first = parts[0].charAt(0);
+        const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
+        return (first + last).toUpperCase();
+      }
+
+      function isPreviewable(filename) {
+        const lower = String(filename || "").toLowerCase();
+        return lower.endsWith(".pdf") || lower.endsWith(".txt") || lower.endsWith(".md");
       }
 
       async function adminFetch(path) {
@@ -323,7 +849,7 @@
 
       function chipGroup(title, items, style) {
         if (!items || !items.length) return null;
-        const group = el("div", "group");
+        const group = el("div", "evidence-group");
         group.appendChild(el("h4", "", title));
         const chips = el("div", "chips");
         items.forEach(function (item) {
@@ -333,86 +859,153 @@
         return group;
       }
 
-      function renderCard(app) {
-        const card = el("article", "card app-card");
-        const head = el("div", "app-head");
-        const left = el("div");
-        left.appendChild(el("h3", "", app.name));
-        left.appendChild(el("p", "app-meta", app.email + " - " + (app.filename || "CV") + " - " + formatDate(app.created_at)));
-        head.appendChild(left);
+      function metaItem(iconPaths, text) {
+        const span = el("span", "tabular");
+        span.appendChild(icon(iconPaths));
+        span.appendChild(document.createTextNode(text));
+        return span;
+      }
 
-        const right = el("div");
-        right.style.display = "flex";
-        right.style.alignItems = "center";
-        right.style.gap = "10px";
-        right.style.flexWrap = "wrap";
-        const score = el("span", "score");
+      function openCvModal(app) {
+        const url = "/api/admin/applications/" + app.id + "/cv";
+        cvModalTitle.textContent = app.name;
+        cvModalSub.textContent = (app.filename || "CV") + " - " + app.email;
+        cvOpenLink.href = url;
+        cvDownloadLink.href = url + "?download=1";
+        if (isPreviewable(app.filename)) {
+          cvFrame.src = url;
+          cvFrame.hidden = false;
+          cvFallback.hidden = true;
+        } else {
+          cvFrame.src = "about:blank";
+          cvFrame.hidden = true;
+          cvFallback.hidden = false;
+        }
+        cvModal.hidden = false;
+        document.body.classList.add("modal-open");
+        cvModalClose.focus();
+      }
+
+      function closeCvModal() {
+        if (cvModal.hidden) return;
+        cvModal.hidden = true;
+        cvFrame.src = "about:blank";
+        document.body.classList.remove("modal-open");
+      }
+
+      function renderCard(app) {
+        const card = el("article", "app-card is-" + app.final_status);
+        card.dataset.id = String(app.id);
+
+        const top = el("div", "app-top");
+        const person = el("div", "app-person");
+        person.appendChild(el("span", "avatar", initials(app.name)));
+        const who = el("div", "app-who");
+        who.appendChild(el("h3", "", app.name));
+        who.appendChild(el("p", "", app.email));
+        person.appendChild(who);
+        top.appendChild(person);
+
+        const badges = el("div", "app-badges");
+        const score = el("span", "score-chip tabular");
+        score.appendChild(document.createTextNode("Score"));
         score.appendChild(el("strong", "", String(app.score)));
-        score.appendChild(document.createTextNode(" points"));
-        right.appendChild(score);
-        right.appendChild(el("span", "badge " + app.final_status, app.final_status === "accepted" ? "Accepted" : "Rejected"));
-        head.appendChild(right);
-        card.appendChild(head);
+        badges.appendChild(score);
+        badges.appendChild(el("span", "badge " + app.final_status, app.final_status === "accepted" ? "Accepted" : "Rejected"));
+        top.appendChild(badges);
+        card.appendChild(top);
+
+        const meta = el("div", "app-meta");
+        meta.appendChild(metaItem(["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6"], app.filename || "CV"));
+        meta.appendChild(metaItem(["M12 8v4l3 2", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"], formatDate(app.created_at)));
+        card.appendChild(meta);
+
+        const actions = el("div", "app-actions");
+        const cvUrl = "/api/admin/applications/" + app.id + "/cv";
+        const viewBtn = el("button", "secondary small", "View CV");
+        viewBtn.type = "button";
+        viewBtn.addEventListener("click", function () { openCvModal(app); });
+        const downloadLink = el("a", "btn-link small", "Download CV");
+        downloadLink.href = cvUrl + "?download=1";
+        downloadLink.setAttribute("download", app.filename || "cv");
+        actions.appendChild(viewBtn);
+        actions.appendChild(downloadLink);
+        actions.appendChild(el("span", "spacer"));
+        card.appendChild(actions);
 
         const matched = app.matched || {};
-        const groups = el("div", "groups");
-        [
+        const groups = [
           chipGroup("Required skills matched", matched.required, ""),
           chipGroup("Preferred skills matched", matched.preferred, ""),
           chipGroup("Experience matched", matched.experience, "plain"),
           chipGroup("Missing required skills", matched.missing, "warn"),
           chipGroup("Excluded wording found", matched.excluded, "warn")
-        ].filter(Boolean).forEach(function (group) { groups.appendChild(group); });
-        if (groups.childNodes.length) card.appendChild(groups);
-
-        if (app.reasons && app.reasons.length) {
-          const ul = el("ul", "reasons");
-          app.reasons.forEach(function (reason) { ul.appendChild(el("li", "", reason)); });
-          card.appendChild(ul);
+        ].filter(Boolean);
+        if (groups.length || (app.reasons && app.reasons.length)) {
+          const evidence = el("div", "evidence");
+          groups.forEach(function (group) { evidence.appendChild(group); });
+          if (app.reasons && app.reasons.length) {
+            const details = el("details");
+            const summary = el("summary", "", "Why this score");
+            summary.style.cursor = "pointer";
+            summary.style.fontSize = "0.82rem";
+            summary.style.fontWeight = "650";
+            summary.style.color = "var(--muted)";
+            details.appendChild(summary);
+            const ul = el("ul", "reasons");
+            ul.style.marginTop = "8px";
+            app.reasons.forEach(function (reason) { ul.appendChild(el("li", "", reason)); });
+            details.appendChild(ul);
+            evidence.appendChild(details);
+          }
+          card.appendChild(evidence);
         }
 
         const notes = el("div", "notes");
         const notesId = "notes-" + app.id;
-        const notesLabel = el("label", "", "Notes");
+        const notesLabel = el("label", "", "Internal notes");
         notesLabel.setAttribute("for", notesId);
         const textarea = el("textarea");
         textarea.id = notesId;
         textarea.value = app.notes || "";
-        textarea.placeholder = "Add a reason or a reminder about this candidate.";
+        textarea.placeholder = "Add context for your team.";
         notesLabel.appendChild(textarea);
         notes.appendChild(notesLabel);
 
-        const actions = el("div", "note-actions");
-        const acceptBtn = el("button", "accept", "Accept");
+        const noteActions = el("div", "notes-actions");
+        const acceptBtn = el("button", "accept small", "Accept");
         acceptBtn.type = "button";
         acceptBtn.disabled = app.final_status === "accepted";
-        const rejectBtn = el("button", "reject", "Reject");
+        const rejectBtn = el("button", "reject small", "Reject");
         rejectBtn.type = "button";
         rejectBtn.disabled = app.final_status === "rejected";
-        const saveBtn = el("button", "secondary", "Save notes");
+        const saveBtn = el("button", "secondary small", "Save notes");
         saveBtn.type = "button";
 
         function update(status, message) {
-          saveDecision(app.id, status, textarea.value.trim(), acceptBtn, rejectBtn, saveBtn, message);
+          saveDecision(app.id, status, textarea.value.trim(), message);
         }
 
         acceptBtn.addEventListener("click", function () { update("accepted", "Marked as accepted."); });
         rejectBtn.addEventListener("click", function () { update("rejected", "Marked as rejected."); });
         saveBtn.addEventListener("click", function () { update(app.final_status, "Notes saved."); });
 
-        actions.appendChild(acceptBtn);
-        actions.appendChild(rejectBtn);
-        actions.appendChild(saveBtn);
-        notes.appendChild(actions);
+        noteActions.appendChild(acceptBtn);
+        noteActions.appendChild(rejectBtn);
+        noteActions.appendChild(saveBtn);
+        notes.appendChild(noteActions);
         card.appendChild(notes);
 
         return card;
       }
 
-      async function saveDecision(id, status, notes, acceptBtn, rejectBtn, saveBtn, message) {
-        acceptBtn.disabled = true;
-        rejectBtn.disabled = true;
-        saveBtn.disabled = true;
+      async function saveDecision(id, status, notes, message) {
+        const card = list.querySelector('.app-card[data-id="' + id + '"]');
+        const buttons = card ? Array.prototype.slice.call(card.querySelectorAll('.notes-actions button')) : [];
+        buttons.forEach(function (btn) { btn.disabled = true; });
+        const saveBtn = card ? card.querySelector(".notes-actions button.secondary") : null;
+        const original = saveBtn ? saveBtn.textContent : "";
+        if (saveBtn) saveBtn.textContent = "Saving...";
         try {
           const response = await fetch("/api/admin/applications/" + id, {
             method: "PATCH",
@@ -436,37 +1029,56 @@
           await loadApplications();
         } catch (err) {
           showPanelStatus(err.message || "The decision could not be saved.", false);
-          acceptBtn.disabled = false;
-          rejectBtn.disabled = false;
-          saveBtn.disabled = false;
+          buttons.forEach(function (btn) { btn.disabled = false; });
+          if (saveBtn) saveBtn.textContent = original;
         }
       }
 
       function setActiveTab() {
         tabs.forEach(function (tab) {
           const active = tab.dataset.status === currentStatus;
-          tab.classList.toggle("active", active);
+          tab.classList.toggle("is-active", active);
           tab.setAttribute("aria-selected", active ? "true" : "false");
         });
       }
 
-      function renderApplications(payload) {
-        const counts = payload.counts || {};
+      function renderApplications() {
+        const counts = currentPayload.counts || {};
         countAll.textContent = counts.all || 0;
         countAccepted.textContent = counts.accepted || 0;
         countRejected.textContent = counts.rejected || 0;
         setActiveTab();
 
+        const query = searchInput.value.trim().toLowerCase();
+        const all = currentPayload.applications || [];
+        const filtered = query
+          ? all.filter(function (app) {
+              return String(app.name || "").toLowerCase().indexOf(query) !== -1 ||
+                String(app.email || "").toLowerCase().indexOf(query) !== -1;
+            })
+          : all;
+
         list.textContent = "";
-        const applications = payload.applications || [];
-        if (!applications.length) {
-          const text = currentStatus === "all"
-            ? "No applications yet."
-            : "No " + currentStatus + " applications.";
-          list.appendChild(el("p", "empty", text));
+        const total = all.length;
+        if (query) {
+          resultCount.textContent = "Showing " + filtered.length + " of " + total + " application" + (total === 1 ? "" : "s") + ".";
+        } else {
+          resultCount.textContent = total + " application" + (total === 1 ? "" : "s") + " loaded.";
+        }
+
+        if (!filtered.length) {
+          let message = "No applications yet.";
+          if (query) {
+            message = "No applications match \"" + searchInput.value.trim() + "\".";
+          } else if (currentStatus === "accepted") {
+            message = "No accepted applications yet.";
+          } else if (currentStatus === "rejected") {
+            message = "No rejected applications yet.";
+          }
+          list.appendChild(el("p", "empty", message));
           return;
         }
-        applications.forEach(function (app) {
+        filtered.forEach(function (app) {
           list.appendChild(renderCard(app));
         });
       }
@@ -475,8 +1087,8 @@
         try {
           const response = await adminFetch("/api/admin/applications?status=" + encodeURIComponent(currentStatus));
           if (!response.ok) throw new Error("Applications could not be loaded.");
-          const payload = await response.json();
-          renderApplications(payload);
+          currentPayload = await response.json();
+          renderApplications();
         } catch (err) {
           if (err.unauthorized) {
             openGate();
@@ -493,10 +1105,12 @@
         const candidate = tokenInput.value.trim();
         if (!candidate) {
           showGateError("Enter the admin token.");
+          tokenInput.focus();
           return;
         }
         token = candidate;
         gateBtn.disabled = true;
+        const original = gateBtn.textContent;
         gateBtn.textContent = "Checking...";
         try {
           const response = await fetch("/api/admin/applications?status=" + encodeURIComponent(currentStatus), {
@@ -506,6 +1120,7 @@
           if (response.status === 401 || response.status === 403) {
             token = "";
             showGateError("That token was not accepted.");
+            tokenInput.select();
             return;
           }
           if (!response.ok) {
@@ -514,25 +1129,32 @@
             return;
           }
           sessionStorage.setItem(STORAGE_KEY, token);
+          setAuthCookie(token);
           tokenInput.value = "";
           openPanel();
-          renderApplications(await response.json());
+          currentPayload = await response.json();
+          renderApplications();
         } catch (err) {
           token = "";
           showGateError("The server could not be reached.");
         } finally {
           gateBtn.disabled = false;
-          gateBtn.textContent = "Open panel";
+          gateBtn.textContent = original;
         }
       });
 
       tabs.forEach(function (tab) {
         tab.addEventListener("click", function () {
+          if (currentStatus === tab.dataset.status) return;
           currentStatus = tab.dataset.status;
           clearPanelStatus();
           setActiveTab();
           loadApplications();
         });
+      });
+
+      searchInput.addEventListener("input", function () {
+        renderApplications();
       });
 
       refreshBtn.addEventListener("click", function () {
@@ -572,8 +1194,16 @@
         openGate();
       });
 
+      cvModalClose.addEventListener("click", closeCvModal);
+      cvModalCloseFoot.addEventListener("click", closeCvModal);
+      cvModal.addEventListener("click", function (event) {
+        if (event.target === cvModal) closeCvModal();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !cvModal.hidden) closeCvModal();
+      });
+
       if (token) {
-        // Reuse the stored token for this browser tab.
         (async function () {
           try {
             const response = await fetch("/api/admin/applications?status=" + encodeURIComponent(currentStatus), {
@@ -585,8 +1215,10 @@
               showGateError("Enter the admin token to continue.");
               return;
             }
+            setAuthCookie(token);
             openPanel();
-            renderApplications(await response.json());
+            currentPayload = await response.json();
+            renderApplications();
           } catch (err) {
             openGate();
             showGateError("The server could not be reached.");
