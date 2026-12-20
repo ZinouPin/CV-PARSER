@@ -16,14 +16,15 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from urllib.parse import unquote
 
+from config import (
+    CRITERIA_PATH,
+    CVS_DIR as UPLOAD_DIR,
+    STATIC_DIR,
+    add_cors,
+)
 from db import get_conn, init_db
 from extractor import SUPPORTED_EXTENSIONS, extract_with_status
 from matcher import evaluate_cv
-
-BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
-CRITERIA_PATH = BASE_DIR / "criteria.json"
-UPLOAD_DIR = BASE_DIR / "cvs"
 
 DEFAULT_MIN_SCORE = 4
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -39,6 +40,7 @@ MEDIA_TYPES = {
 init_db()
 
 app = FastAPI(title="CV Parser")
+add_cors(app)
 
 
 # ---------------------------------------------------------------- helpers

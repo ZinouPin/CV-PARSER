@@ -1,64 +1,85 @@
 # CV Parser
 
-Evaluates CV files (`.pdf`, `.docx`, `.txt`, `.md`) against `criteria.json` and writes `report.csv` and `report.json`.
+Evaluates CV files (`.pdf`, `.docx`, `.txt`, `.md`) against `criteria.json`, stores candidate applications in SQLite, and provides a candidate application page, an admin review panel, and CSV/JSON reports.
 
-## Web App
+## Quick Start (Windows)
 
-Double-click `start_webapp.bat`, or run it from Command Prompt (`cmd.exe`):
+1. Run `setup.bat` once. It finds (or installs) Python 3.12 for the current user, creates `.venv`, and installs `requirements.txt`.
+2. Start the app with `open_pages.bat` (starts the server and opens the candidate and admin pages) or `start_webapp.bat` (starts the server only).
 
-```bat
-cd /d "C:\Users\hp\Desktop\Nouveau dossier\cv-parser"
-start_webapp.bat
+Both launchers automatically run `setup.bat` if `.venv` is missing, so copying the folder to another PC and double-clicking is enough.
+
+| Page | URL | Purpose |
+| --- | --- | --- |
+| Parser UI | `http://127.0.0.1:8000/` | Upload CVs, edit criteria, parse, download reports |
+| Candidate portal | `http://127.0.0.1:8000/apply` | Candidate application form |
+| Admin panel | `http://127.0.0.1:8000/admin` | Review applications, download CVs, export CSV |
+
+The admin panel and `/api/admin/*` endpoints require an admin token (`ADMIN_TOKEN`). `open_pages.bat` uses `admin` when the variable is not set; set your own token before going live.
+
+## Configuration
+
+Settings can be provided as environment variables or in an optional `.env` file (copy `.env.example` to `.env`). Real environment variables take priority over `.env`. Relative paths are resolved from the project folder.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `8000` | Port used by the launcher scripts. |
+| `HOST` | `127.0.0.1` | Bind address used by the launcher scripts (`0.0.0.0` to accept external connections). |
+| `ADMIN_TOKEN` | none (required for admin) | Token for `/admin` and `/api/admin/*`; sent as `X-Admin-Token`, `Authorization: Bearer ...`, or the `admin_token` cookie. |
+| `ALLOWED_ORIGINS` | `*` | Comma-separated browser origins allowed to call the API. Set to your portal origin(s) in production. |
+| `PROJECT_DIR` | project folder | Base folder for data, CVs, criteria, and reports. |
+| `STATIC_DIR` | `static` | Folder containing `index.html`, `apply.html`, `admin.html`. |
+| `CRITERIA_PATH` | `criteria.json` | Criteria JSON file. |
+| `CVS_DIR` | `cvs` | Folder for uploaded CVs (created automatically). |
+| `REPORT_DIR` | project folder | Output folder for `report.csv` and `report.json`. |
+| `DATA_DIR` | `data` | Folder for the SQLite database. |
+| `DB_PATH` | `data/applications.db` | SQLite database file. |
+
+## Putting It on an Existing Website
+
+- **Same site / reverse proxy (recommended):** serve the app under your site or domain and link or iframe `/apply` for candidates and `/admin` for reviewers. The built-in pages call the API with relative `/api/...` paths, so no frontend changes are needed.
+- **Portal on another origin:** point the portal at the API base URL and set `ALLOWED_ORIGINS` to the portal's origin. `POST /api/apply` accepts `candidate_name`, `email`, and `cv` as multipart form data; admin calls send the token via `X-Admin-Token`.
+- **Public access:** behind a public domain, set `HOST=0.0.0.0` (or deploy with Docker) and put it behind HTTPS (for example, a reverse proxy such as nginx, Caddy, or IIS), with a strong `ADMIN_TOKEN`.
+
+## Docker
+
+```bash
+docker build -t cv-parser .
+docker run -d --name cv-parser -p 8000:8000 -e ADMIN_TOKEN=change-me -v cvparser-data:/app/data cv-parser
 ```
 
-The script changes to its own folder and starts the FastAPI app with Uvicorn (auto-reload enabled) at [http://127.0.0.1:8000](http://127.0.0.1:8000). Open that address in a browser and press `Ctrl+C` in the terminal to stop the server.
+`PORT`, `HOST`, `ALLOWED_ORIGINS`, and the path overrides above can be passed with `-e`. Persist `/app/data` and `/app/cvs` (or configure `DATA_DIR`/`CVS_DIR`) so applications survive container restarts.
 
-To use a different port, set `PORT` before starting (default is `8000`):
-
-```bat
-set PORT=8080
-start_webapp.bat
-```
-
-Uploaded CVs in `cvs/` and generated `report.csv` / `report.json` reports remain git-ignored (see [Git hygiene](#git-hygiene)).
-
-## Run
-
-Run from the project directory in PowerShell:
+## Manual Setup and CLI
 
 ```powershell
-cd "C:\Users\hp\Desktop\Nouveau dossier\cv-parser"
-.\.venv\Scripts\python.exe .\parse_cvs.py --cvs-dir "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\cvs" --criteria "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\criteria.json" --out-dir "C:\Users\hp\Desktop\Nouveau dossier\cv-parser"
-```
-
-The same command from any working directory:
-
-```powershell
-& "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\.venv\Scripts\python.exe" "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\parse_cvs.py" --cvs-dir "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\cvs" --criteria "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\criteria.json" --out-dir "C:\Users\hp\Desktop\Nouveau dossier\cv-parser"
+# From the project directory in PowerShell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe .\parse_cvs.py --cvs-dir .\cvs --criteria .\criteria.json --out-dir .
 ```
 
 From Command Prompt (`cmd.exe`):
 
 ```bat
-cd /d "C:\Users\hp\Desktop\Nouveau dossier\cv-parser"
-.venv\Scripts\python.exe parse_cvs.py --cvs-dir "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\cvs" --criteria "C:\Users\hp\Desktop\Nouveau dossier\cv-parser\criteria.json" --out-dir "C:\Users\hp\Desktop\Nouveau dossier\cv-parser"
+cd /d "C:\path\to\cv-parser"
+.venv\Scripts\python.exe parse_cvs.py --cvs-dir "C:\path\to\cv-parser\cvs" --criteria "C:\path\to\cv-parser\criteria.json" --out-dir "C:\path\to\cv-parser"
 ```
 
-### CLI flags
-
-| Flag | Default | Purpose |
-| --- | --- | --- |
-| `--cvs-dir` | `C:\Users\hp\Desktop\Nouveau dossier\cv-parser\cvs` (`./cvs` relative to the project) | Folder scanned recursively for `.pdf`, `.docx`, `.txt`, and `.md` files. |
-| `--criteria` | `C:\Users\hp\Desktop\Nouveau dossier\cv-parser\criteria.json` | Criteria JSON file. |
-| `--out-dir` | `C:\Users\hp\Desktop\Nouveau dossier\cv-parser` (project root) | Output folder for `report.csv` and `report.json`; created if missing. |
-
-Defaults can be used by omitting the flags:
+Defaults are used when flags are omitted:
 
 ```powershell
 .\.venv\Scripts\python.exe .\parse_cvs.py
 ```
 
 Add `-B` immediately after `python.exe` (for example, `.\.venv\Scripts\python.exe -B .\parse_cvs.py ...`) if you want to avoid creating `__pycache__` directories while running.
+
+### CLI flags
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--cvs-dir` | `./cvs` relative to the project | Folder scanned recursively for `.pdf`, `.docx`, `.txt`, and `.md` files. |
+| `--criteria` | `./criteria.json` | Criteria JSON file. |
+| `--out-dir` | project root | Output folder for `report.csv` and `report.json`; created if missing. |
 
 Results are sorted by `passed_filters` (passing first), then `score` (highest first), then `file` (ascending). An empty CV directory produces a header-only `report.csv` and `[]` in `report.json`. List fields in CSV are joined with `" | "`. The CSV is UTF-8 without BOM; `report.json` is UTF-8 and indented.
 
@@ -90,10 +111,12 @@ PDFs without an embedded text layer (for example, scanned images) can extract to
 
 ## Git hygiene
 
-Keep candidate CVs and generated reports out of git. The included `.gitignore` already ignores:
+Keep candidate CVs, the database, local config, and generated reports out of git. The included `.gitignore` already ignores:
 
 ```text
 cvs/
+data/
+.env
 report.csv
 report.json
 __pycache__/

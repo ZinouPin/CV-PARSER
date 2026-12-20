@@ -4,11 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import contextmanager
-from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "applications.db"
+from config import DATA_DIR, DB_PATH
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS applications (
@@ -31,6 +28,7 @@ CREATE TABLE IF NOT EXISTS applications (
 def init_db() -> None:
     """Create the applications table if it does not exist."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH) as con:
         con.execute(SCHEMA)
         con.commit()
@@ -40,6 +38,7 @@ def init_db() -> None:
 def get_conn():
     """Yield a connection with row access by column name, committing on success."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     try:

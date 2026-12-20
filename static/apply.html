@@ -162,7 +162,8 @@
 
     .grid {
       display: grid;
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-columns: minmax(0, 640px);
+      justify-content: center;
       gap: 24px;
       align-items: start;
     }
@@ -186,51 +187,6 @@
       color: var(--muted);
       font-size: 0.9rem;
     }
-
-    /* ---------- requirements ---------- */
-    .req-list { display: grid; gap: 14px; }
-    .req-block {
-      padding: 14px 16px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: #fcfdff;
-    }
-    .req-block h3 {
-      margin: 0 0 2px;
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .req-block .req-hint {
-      margin: 0 0 10px;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      background: var(--surface-2);
-      color: var(--ink-soft);
-      border: 1px solid transparent;
-    }
-    .chip.required { background: var(--indigo-soft); color: var(--indigo-dark); border-color: #e0e7ff; }
-    .chip.preferred { background: #f8fafc; color: var(--ink-soft); border-color: var(--border); }
-    .chip.experience { background: var(--emerald-soft); color: var(--emerald-dark); border-color: #d1fae5; }
-    .chip.excluded { background: var(--rose-soft); color: var(--rose); border-color: #fee2e2; }
-
-    .req-note {
-      margin: 16px 0 0;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.84rem;
-    }
-    .muted { color: var(--muted); font-size: 0.9rem; margin: 0; }
 
     /* ---------- form ---------- */
     form { display: grid; gap: 18px; }
@@ -444,8 +400,6 @@
       </a>
       <nav class="site-links" aria-label="Portal">
         <a href="/apply" class="is-active" aria-current="page">Candidate Portal</a>
-        <a href="/admin">Admin Panel</a>
-        <a href="/">Criteria &amp; Setup</a>
       </nav>
     </div>
   </header>
@@ -458,16 +412,6 @@
     </section>
 
     <div class="grid" id="applyGrid">
-      <section class="card" id="requirementsCard" aria-labelledby="requirementsTitle">
-        <div class="card-head">
-          <h2 id="requirementsTitle">What we look for</h2>
-          <p>A quick view of the profile we have in mind.</p>
-        </div>
-        <div id="requirements">
-          <p class="muted">Loading requirements...</p>
-        </div>
-      </section>
-
       <section class="card" id="formCard" aria-labelledby="detailsTitle">
         <div class="card-head">
           <h2 id="detailsTitle">Your application</h2>
@@ -539,9 +483,6 @@
       const clearFileBtn = document.getElementById("clearFileBtn");
       const submitBtn = document.getElementById("submitBtn");
       const formStatus = document.getElementById("formStatus");
-      const requirements = document.getElementById("requirements");
-      const requirementsCard = document.getElementById("requirementsCard");
-      const formCard = document.getElementById("formCard");
       const hero = document.getElementById("hero");
       const applyGrid = document.getElementById("applyGrid");
       const receipt = document.getElementById("receipt");
@@ -556,37 +497,6 @@
         if (className) node.className = className;
         if (text !== undefined) node.textContent = text;
         return node;
-      }
-
-      function requirementBlock(title, hint, items, style) {
-        if (!items || !items.length) return null;
-        const block = el("div", "req-block");
-        block.appendChild(el("h3", "", title));
-        block.appendChild(el("p", "req-hint", hint));
-        const chips = el("div", "chips");
-        items.forEach(function (item) {
-          chips.appendChild(el("span", "chip " + style, String(item)));
-        });
-        block.appendChild(chips);
-        return block;
-      }
-
-      function renderRequirements(job) {
-        requirements.textContent = "";
-        const list = el("div", "req-list");
-        const blocks = [
-          requirementBlock("Required", "Must appear in your CV.", job.required, "required"),
-          requirementBlock("Preferred", "A plus, not a must.", job.preferred, "preferred"),
-          requirementBlock("Experience we value", "Results and responsibilities worth highlighting.", job.experience, "experience"),
-          requirementBlock("Not a fit if your CV mentions", "These terms count against an application.", job.excluded, "excluded")
-        ].filter(Boolean);
-        blocks.forEach(function (block) { list.appendChild(block); });
-        if (!blocks.length) {
-          list.appendChild(el("p", "muted", "No specific requirements listed."));
-        }
-        requirements.appendChild(list);
-        const note = el("p", "req-note", "Cover the required skills first, then add the preferred ones where they honestly apply.");
-        requirements.appendChild(note);
       }
 
       function formatSize(bytes) {
@@ -754,17 +664,6 @@
         nameInput.focus();
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
-
-      fetch("/api/job")
-        .then(function (response) {
-          if (!response.ok) throw new Error("load failed");
-          return response.json();
-        })
-        .then(renderRequirements)
-        .catch(function () {
-          requirements.textContent = "";
-          requirements.appendChild(el("p", "muted", "Requirements could not be loaded right now. You can still submit your CV."));
-        });
     })();
   </script>
 </body>

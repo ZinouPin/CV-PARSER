@@ -2,19 +2,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 
 from api import app as api_app
 from apply_routes import app as apply_app
-
-BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
+from config import STATIC_DIR, add_cors
 
 application = FastAPI(title="CV Parser")
+add_cors(application)
 
 
 def _add_routes(source: FastAPI) -> None:

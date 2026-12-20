@@ -4,4 +4,5 @@ report.json
 __pycache__/
 AGENTS.md
 data/
+.env
 .venv/

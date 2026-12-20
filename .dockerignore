@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+cvs/
+report.csv
+report.json
+.git/
+.gitignore
+Dockerfile
+.dockerignore
+*.db

@@ -18,14 +18,15 @@ from fastapi.staticfiles import StaticFiles
 
 import matcher
 import parse_cvs
+from config import (
+    CRITERIA_PATH,
+    CVS_DIR,
+    REPORT_DIR,
+    STATIC_DIR,
+    add_cors,
+)
 
 logger = logging.getLogger(__name__)
-
-PROJECT_DIR = Path(__file__).resolve().parent
-CVS_DIR = PROJECT_DIR / "cvs"
-CRITERIA_PATH = PROJECT_DIR / "criteria.json"
-REPORT_DIR = PROJECT_DIR
-STATIC_DIR = PROJECT_DIR / "static"
 
 ALLOWED_EXTENSIONS = frozenset({".pdf", ".docx", ".txt", ".md"})
 REPORT_FORMATS = {
@@ -64,6 +65,7 @@ MAX_FILENAME_STEM_LENGTH = 120
 UPLOAD_CHUNK_SIZE = 1024 * 1024
 
 app = FastAPI(title="CV Parser API", version="1.0.0")
+add_cors(app)
 
 
 def sanitize_filename(filename: str | None) -> str:

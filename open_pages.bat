@@ -14,26 +14,40 @@ goto :eof
 :open
 title Open pages
 cd /d "%~dp0"
-set "BASE_URL=%OPEN_PAGES_BASE%"
+set "OPEN_PAGES_BASE_ARG=%OPEN_PAGES_BASE%"
+if exist ".env" (
+    for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do (
+        if not "%%A"=="" if not defined %%A set "%%A=%%B"
+    )
+)
+if not defined PORT set "PORT=8000"
+if not defined HOST set "HOST=127.0.0.1"
+
+if not exist ".venv\Scripts\python.exe" (
+    echo Virtual environment not found. Running setup.bat...
+    call setup.bat --no-pause
+)
+
+set "BASE_URL=%OPEN_PAGES_BASE_ARG%"
 if "%BASE_URL%"=="" set "BASE_URL=%~2"
-if "%BASE_URL%"=="" set "BASE_URL=http://127.0.0.1:8000"
+if "%BASE_URL%"=="" set "BASE_URL=http://127.0.0.1:%PORT%"
 :strip_slash
 if "%BASE_URL:~-1%"=="/" set "BASE_URL=%BASE_URL:~0,-1%"
 if "%BASE_URL:~-1%"=="/" goto strip_slash
 
-rem Start the local server only for the default local address.
-if /i not "%BASE_URL%"=="http://127.0.0.1:8000" goto open_pages
-netstat -ano | findstr /r /c:":8000 .*LISTENING" >nul 2>nul
+rem Start the local server only for the local address this script manages.
+if /i not "%BASE_URL%"=="http://127.0.0.1:%PORT%" goto open_pages
+netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul 2>nul
 if not errorlevel 1 goto open_pages
 if not exist ".venv\Scripts\python.exe" goto no_python
 if not defined ADMIN_TOKEN set "ADMIN_TOKEN=admin"
-echo Starting the server at http://127.0.0.1:8000 ...
+echo Starting the server at http://127.0.0.1:%PORT% ...
 echo Admin token: %ADMIN_TOKEN%
-start "CV Parser server" /min cmd /c ".venv\Scripts\python.exe -m uvicorn main:application --host 127.0.0.1 --port 8000"
+start "CV Parser server" /min cmd /c ".venv\Scripts\python.exe -m uvicorn main:application --host %HOST% --port %PORT%"
 set "TRIES=0"
 :wait_server
 timeout /t 1 /nobreak >nul 2>nul
-netstat -ano | findstr /r /c:":8000 .*LISTENING" >nul 2>nul
+netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul 2>nul
 if not errorlevel 1 goto open_pages
 set /a TRIES+=1
 if %TRIES% lss 20 goto wait_server
